@@ -81,6 +81,7 @@ web/             painel React + TypeScript + Vite (só fala com a API); capacito
 android/         app Android (Capacitor) com o plugin do Samsung Health
 scripts/         iniciar-treino.bat (sobe o serviço e abre o painel)
 infra/oracle/    servidor na Oracle: cloud-init e criar-servidor.sh (guia em docs/servidor.md)
+infra/servidor/  compose.yaml do servidor (API + Postgres) e conferir.py (checagem depois de subir); Dockerfile na raiz
 infra/teste/     Postgres para rodar os testes no PC (docker compose; como usar em CONTRIBUTING.md)
 data/            banco, APK publicado e sessões do chat (fora do git)
 ```
