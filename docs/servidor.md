@@ -47,6 +47,7 @@ Ele recusa rodar se já houver uma máquina `pacelab` ligada. O IP impresso não
    ```bash
    sudo tailscale up
    ```
+   Se o nome `pacelab` já existir na tailnet (o PC usa esse nome para o painel), o servidor aparece como `pacelab-1`.
 3. Do PC, confira que entra pelo Tailscale: `ssh -i ~/.ssh/pacelab-oracle ubuntu@<nome-ou-ip-100.x-no-tailscale>`.
 
 ## Fechar o SSH para a internet
@@ -67,7 +68,7 @@ Para abrir de novo numa emergência (Tailscale fora do ar), rode o mesmo comando
 
 ## Riscos conhecidos
 - **A Oracle pode recolher a máquina parada:** CPU, rede e memória abaixo de 20% por 7 dias. Decisão de 16/11/2026: ficar no Always Free e aceitar o risco; a defesa é o backup diário fora da máquina (etapa 6) e a máquina recriável por este guia. Se a Oracle avisar, reavaliar (a conta já é Pay As You Go desde 28/11/2026).
-- **Falta de máquina A1 na região** ("Out of host capacity"): São Paulo tem um só domínio de disponibilidade. Em 16/11/2026, 9 tentativas em 1h30 falharam; em 18/11, 11 tentativas (alternando os tamanhos) falharam e a Oracle passou a responder "TooManyRequests" (429), que o script agora trata esperando o dobro. Tentar com o rodízio acima; sem login por chave de API (decisão do usuário), cada dia de tentativas começa com o login da CLI.
+- **Falta de máquina A1 na região** ("Out of host capacity"): São Paulo tem um só domínio de disponibilidade. Em 16/11/2026, 9 tentativas em 1h30 falharam; em 18/11, 11 tentativas (alternando os tamanhos) falharam e a Oracle passou a responder "TooManyRequests" (429), que o script agora trata esperando o dobro. Tentar com o rodízio acima; sem login por chave de API (decisão do usuário), cada dia de tentativas começa com o login da CLI. Em 29/11/2026, já com a conta Pay As You Go, a A1 de 2 OCPUs e 12 GB saiu na primeira tentativa.
 
 ## Nunca vai para o repositório
 IP público da máquina, OCIDs, nome da conta da Oracle, nome da máquina no Tailscale e o arquivo `~/.oci/config`. O `data/checagens-locais.txt` bloqueia os que forem anotados lá.
