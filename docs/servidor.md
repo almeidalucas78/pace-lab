@@ -81,11 +81,14 @@ O comando `treino copiar-banco <cópia-do-treino.db>` copia o banco do PC para o
 3. No servidor: `scp` da cópia para `/opt/pacelab/`, depois
    ```bash
    cd /opt/pacelab
+   chmod 644 origem.db   # o contêiner roda sem root e precisa ler o arquivo
    docker compose cp origem.db api:/app/data/origem.db
    docker compose exec api treino copiar-banco /app/data/origem.db
-   docker compose exec api rm /app/data/origem.db && rm origem.db
+   docker compose exec -u 0 api sh -c "rm -f /app/data/origem.db*" && rm origem.db
    ```
 4. Conferir que o relatório do servidor é igual ao do ensaio.
+
+Feito em 29/11/2026 com a `v0.9.0-alfa.2`: relatório do servidor igual ao do ensaio (13 tabelas conferidas linha a linha). O banco do PC continua intacto, com backup em `D:\dados\strava\`.
 
 ## Manutenção
 - Atualizações de segurança: automáticas, todo dia; reinício às 4h quando o pacote pedir.
