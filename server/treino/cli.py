@@ -109,6 +109,30 @@ def importar_strava(
         )
 
 
+@app.command("copiar-banco")
+def copiar_banco(
+    origem: Path = typer.Argument(..., help="Cópia do banco do PC (treino.db), feita com o banco fechado"),
+):
+    """Copia o banco do PC para o banco configurado (o Postgres do servidor), conferindo linha a linha (#9)."""
+    from .db.copiar import ErroCopia, copiar
+    from .db.session import get_engine
+
+    if not origem.is_file():
+        typer.echo(f"Arquivo não encontrado: {origem}")
+        raise typer.Exit(1)
+    init_db()  # destino na migração mais nova
+    fonte = get_engine.__wrapped__(f"sqlite:///{origem.resolve().as_posix()}")
+    try:
+        rel = copiar(fonte, get_engine())
+    except ErroCopia as e:
+        typer.echo(f"Cópia recusada: {e}")
+        raise typer.Exit(1) from e
+    finally:
+        fonte.dispose()
+    typer.echo(rel.texto())
+    typer.echo("Tudo conferido: cada tabela é igual nos dois bancos.")
+
+
 @app.command()
 def recalcular():
     """Recalcula duplicatas, zonas, carga e fitness/fadiga/forma (use após mudar FC_MAX)."""
