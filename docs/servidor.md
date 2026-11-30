@@ -74,6 +74,19 @@ Feito em 29/11/2026 com a imagem `v0.9.0-alfa.1` (o deploy automático da etapa 
 
 O pacote da imagem no GHCR é público (o `docker compose pull` funciona sem login).
 
+## Trazer os dados do PC (fase 9, etapa 5)
+O comando `treino copiar-banco <cópia-do-treino.db>` copia o banco do PC para o banco configurado, com os mesmos ids e numa transação só. Antes de gravar, compara cada tabela linha a linha (impressão digital SHA-256) e os totais (treinos e km por ano e esporte, carga, contas); se algo não bater, nada é gravado. Recusa destino com dados ou em outra versão do banco. Sessões de login do PC não vêm: entra-se de novo no servidor, com o mesmo e-mail e a mesma senha.
+1. No PC: cópia consistente do banco (API de backup do SQLite) para `D:\dados\strava\treino-<data>-antes-do-servidor.db` e uma cópia de trabalho.
+2. Ensaio no PC, para um SQLite vazio: `DATABASE_URL=sqlite:///.../ensaio.db treino copiar-banco <cópia>`.
+3. No servidor: `scp` da cópia para `/opt/pacelab/`, depois
+   ```bash
+   cd /opt/pacelab
+   docker compose cp origem.db api:/app/data/origem.db
+   docker compose exec api treino copiar-banco /app/data/origem.db
+   docker compose exec api rm /app/data/origem.db && rm origem.db
+   ```
+4. Conferir que o relatório do servidor é igual ao do ensaio.
+
 ## Manutenção
 - Atualizações de segurança: automáticas, todo dia; reinício às 4h quando o pacote pedir.
 - Ver o que foi atualizado: `less /var/log/unattended-upgrades/unattended-upgrades.log`.
