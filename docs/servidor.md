@@ -61,6 +61,19 @@ $OCI network security-list update $A --security-list-id "$SL" --force \
 ```
 Para abrir de novo numa emergência (Tailscale fora do ar), rode o mesmo comando com a regra de SSH do seu IP, como no `criar-servidor.sh`.
 
+## Subir o Pace Lab
+Feito em 29/11/2026 com a imagem `v0.9.0-alfa.1` (o deploy automático da etapa 10 repete estes passos).
+1. Pasta `/opt/pacelab` (dono `ubuntu`) com `compose.yaml` e `conferir.py` de `infra/servidor/`.
+2. `.env` com permissão 600, gerado no próprio servidor, sem passar segredos pelo PC: `POSTGRES_PASSWORD` e `API_TOKEN` com `openssl rand -hex`, `CADASTRO_EMAILS`, `TIMEZONE`, `NOTIFICACOES=false`, `IA_PROVEDOR=gemini`, `URL_PUBLICA` e `PAINEL_URL_CELULAR` com o endereço `https://<nome>.<tailnet>.ts.net` do servidor.
+3. Subir e conferir:
+   ```bash
+   cd /opt/pacelab && docker compose pull && docker compose up -d
+   python3 conferir.py http://127.0.0.1:8000
+   ```
+4. Publicar na tailnet (HTTPS com certificado do Tailscale): `sudo tailscale serve --bg 8000`. Do PC: `python infra/servidor/conferir.py https://<nome>.<tailnet>.ts.net`.
+
+O pacote da imagem no GHCR é público (o `docker compose pull` funciona sem login).
+
 ## Manutenção
 - Atualizações de segurança: automáticas, todo dia; reinício às 4h quando o pacote pedir.
 - Ver o que foi atualizado: `less /var/log/unattended-upgrades/unattended-upgrades.log`.
