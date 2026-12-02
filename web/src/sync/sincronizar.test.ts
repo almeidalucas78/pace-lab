@@ -1,8 +1,11 @@
 // Sincronização do app com uma fonte simulada (o plugin em Kotlin só roda no celular).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { salvarToken } from '../api/cliente'
+import { salvarServidor, salvarToken } from '../api/cliente'
+import { ehApp } from '../plataforma'
 import type { FonteTreinos, Permissoes, TreinoDaFonte } from './fontes'
 import { ErroSync, MARGEM, POR_LOTE, PRIMEIRA_JANELA, sincronizar, ultimaSincronizacao } from './sincronizar'
+
+vi.mock('../plataforma', () => ({ ehApp: vi.fn(() => false) }))
 
 const AGORA = Date.UTC(2026, 10, 11, 12, 0, 0)
 const treino = (id: string, diasAtras: number, atualizado = 1): TreinoDaFonte => ({
@@ -48,6 +51,22 @@ describe('sincronização do app', () => {
     expect(corpos[0].treinos[0]).not.toHaveProperty('atualizado')   // campo só do app
     expect(r).toMatchObject({ lidos: 4, enviados: 4, novos: 4, semPercurso: false })
     expect(ultimaSincronizacao('samsung_health')).toBe(AGORA)
+  })
+
+  it('trocar de servidor (PC para a nuvem) recomeça pela janela de 30 dias e reenvia tudo', async () => {
+    vi.mocked(ehApp).mockReturnValue(true)
+    salvarServidor('https://pc.rede.ts.net')
+    const { corpos } = apiFalsa()
+    await sincronizar(fonteFalsa([treino('a', 1)]), AGORA)
+    salvarServidor('https://servidor.rede.ts.net')
+    const fonte = fonteFalsa([treino('a', 1)])
+    const depois = AGORA + 3_600_000
+    await sincronizar(fonte, depois)
+    expect(fonte.lerTreinos).toHaveBeenCalledWith(depois - PRIMEIRA_JANELA, depois)
+    expect(corpos[1].treinos.map((t) => t.id)).toEqual(['a'])
+    expect(String(vi.mocked(globalThis.fetch).mock.calls[1][0])).toBe('https://servidor.rede.ts.net/api/saude/treinos')
+    vi.mocked(ehApp).mockReturnValue(false)
+    salvarServidor(null)
   })
 
   it('próxima vez lê desde a marca menos a margem e não reenvia o que não mudou', async () => {
