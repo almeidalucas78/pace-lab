@@ -1,7 +1,7 @@
-// Sincronização do app Android: lê os treinos da fonte no celular e envia ao PC (ADR 0013).
+// Sincronização do app Android: lê os treinos da fonte no celular e envia ao servidor (ADR 0013).
 // Roda ao abrir o app, ao voltar para ele e no botão Sincronizar.
 
-import { api, ErroApi } from '../api/cliente'
+import { api, baseApi, ErroApi, lerSessao } from '../api/cliente'
 import type { FonteTreinos, TreinoDaFonte } from './fontes'
 
 const DIA = 24 * 60 * 60 * 1000
@@ -9,7 +9,12 @@ export const PRIMEIRA_JANELA = 30 * DIA // primeira vez: últimos 30 dias
 export const MARGEM = 2 * DIA // o relógio às vezes passa os dados ao celular com atraso
 export const POR_LOTE = 3 // treinos por envio (cada um pode ter milhares de pontos)
 
-const chave = (fonte: string, o_que: string) => `pace-lab.sync.${fonte}.${o_que}`
+/**
+ * A marca de até quando já foi enviado vale para um servidor e uma conta: trocar de servidor (PC para a nuvem) ou
+ * de conta recomeça pela janela de 30 dias, para nada ficar só no destino antigo (a API não duplica).
+ */
+const destino = () => `${baseApi() || 'local'}|${lerSessao()?.id ?? 0}`
+const chave = (fonte: string, o_que: string) => `pace-lab.sync.${destino()}.${fonte}.${o_que}`
 
 export interface ResultadoSync {
   lidos: number
