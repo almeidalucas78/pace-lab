@@ -1,0 +1,9 @@
+# Backup do banco (infra/servidor/backup.sh). Instalação em docs/servidor.md, seção "Backup".
+[Unit]
+Description=Backup do banco do Pace Lab para o Object Storage
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pacelab/backup.sh

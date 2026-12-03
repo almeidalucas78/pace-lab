@@ -1,0 +1,12 @@
+# Todo dia às 03:15 no fuso do servidor (America/Sao_Paulo), antes do reinício das atualizações às 04:00.
+# Persistent: se a máquina estava desligada na hora, roda assim que voltar.
+[Unit]
+Description=Backup diário do banco do Pace Lab
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

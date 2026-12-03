@@ -90,13 +90,28 @@ O comando `treino copiar-banco <cópia-do-treino.db>` copia o banco do PC para o
 
 Feito em 29/11/2026 com a `v0.9.0-alfa.2`: relatório do servidor igual ao do ensaio (13 tabelas conferidas linha a linha). O banco do PC continua intacto, com backup em `D:\dados\strava\`.
 
+## Backup (fase 9, etapa 6)
+`pg_dump` diário às 03:15, criptografado com age e guardado no Object Storage da Oracle; 7 diários e 4 semanais. Por que assim e o que fica de fora: ADR 0019. Restaurar: `docs/runbooks/restaurar-backup.md`.
+1. **Chave do age, no PC:** `age-keygen -o ~/.pacelab/backup-age.key` (permissão só do seu usuário) e `age-keygen -y` para a pública. Guarde o conteúdo da chave privada no gerenciador de senhas: sem ela nenhum backup abre.
+2. **Na Oracle, do PC** (depois do login da CLI): `infra/oracle/criar-backup.sh`. Cria o bucket privado, as regras de ciclo de vida, o grupo dinâmico com só a máquina e a política que deixa a máquina só criar e listar objetos nesse bucket. Pode rodar de novo; no fim imprime o NAMESPACE.
+3. **No servidor:** `sudo apt install age python3-venv` e a OCI CLI numa venv (`sudo python3 -m venv /opt/oci-cli && sudo /opt/oci-cli/bin/pip install oci-cli==<versão>` e `sudo ln -s /opt/oci-cli/bin/oci /usr/local/bin/oci`). Depois:
+   - `/opt/pacelab/backup.pub` (644) com a chave pública;
+   - `/opt/pacelab/backup.env` (600) com `NAMESPACE=` e `BUCKET=pacelab-backups`;
+   - `/opt/pacelab/backup.sh` (700) de `infra/servidor/`;
+   - `pacelab-backup.service` e `pacelab-backup.timer` em `/etc/systemd/system/`, e `sudo systemctl daemon-reload && sudo systemctl enable --now pacelab-backup.timer`.
+4. **Conferir:** `sudo systemctl start pacelab-backup.service && journalctl -u pacelab-backup -n 5` (deve dizer "enviado: diario/..."), e fazer o ensaio de restauração do runbook.
+
+Ver se está rodando: `systemctl list-timers pacelab-backup.timer` e `sudo cat /opt/pacelab/backups/ultimo-ok` (hora UTC do último backup que deu certo).
+
+Feito em 02/12/2026: OCI CLI 3.96.3, age 1.2.1 no servidor e 1.3.2 no PC. Primeiro backup com 10 MB; restauração num banco temporário com contagens e carga iguais às do banco em uso. Conferido também que a máquina não consegue apagar nem sobrescrever um backup (a Oracle responde "BucketNotFound").
+
 ## Manutenção
 - Atualizações de segurança: automáticas, todo dia; reinício às 4h quando o pacote pedir.
 - Ver o que foi atualizado: `less /var/log/unattended-upgrades/unattended-upgrades.log`.
 - Atualizações maiores (versão do Docker, do Ubuntu): à mão, com backup antes.
 
 ## Riscos conhecidos
-- **A Oracle pode recolher a máquina parada:** CPU, rede e memória abaixo de 20% por 7 dias. Decisão de 16/11/2026: ficar no Always Free e aceitar o risco; a defesa é o backup diário fora da máquina (etapa 6) e a máquina recriável por este guia. Se a Oracle avisar, reavaliar (a conta já é Pay As You Go desde 28/11/2026).
+- **A Oracle pode recolher a máquina parada:** CPU, rede e memória abaixo de 20% por 7 dias. Decisão de 16/11/2026: ficar no Always Free e aceitar o risco; a defesa é o backup diário fora da máquina (seção Backup) e a máquina recriável por este guia. Se a Oracle avisar, reavaliar (a conta já é Pay As You Go desde 28/11/2026).
 - **Falta de máquina A1 na região** ("Out of host capacity"): São Paulo tem um só domínio de disponibilidade. Em 16/11/2026, 9 tentativas em 1h30 falharam; em 18/11, 11 tentativas (alternando os tamanhos) falharam e a Oracle passou a responder "TooManyRequests" (429), que o script agora trata esperando o dobro. Tentar com o rodízio acima; sem login por chave de API (decisão do usuário), cada dia de tentativas começa com o login da CLI. Em 29/11/2026, já com a conta Pay As You Go, a A1 de 2 OCPUs e 12 GB saiu na primeira tentativa.
 
 ## Nunca vai para o repositório
