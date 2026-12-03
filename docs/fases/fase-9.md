@@ -54,6 +54,7 @@ Cada etapa é uma issue da milestone "Fase 9" (número entre parênteses). Ordem
    - 28/11/2026: login pelo navegador com `pacelab://entrou` (código de uso único e PKCE), tokens no cofre do Android (plugin próprio com Keystore), renovação, sair, e treinos enviados para o endereço escolhido na tela de entrar. Falta, quando o servidor existir: `publicar-app` enviar o APK para o servidor.
 9. [ ] **Chat no servidor** (#13): provedor Gemini com a chave do servidor, só para o dono por enquanto; Claude pela assinatura volta na fase 10 (desktop).
 10. [ ] **Entrega automática (CD)** (#14): imagem Docker montada no GitHub Actions e guardada no GHCR; deploy ao criar uma versão (entra pelo Tailscale, faz backup, atualiza, roda migrações, confere `/health`, volta à versão anterior se falhar); segredos nos Secrets do GitHub; runbooks de deploy e de rollback.
+   - 02/12/2026: `infra/servidor/deploy.sh` (backup, troca, conferência, volta automática) testado no CI; job `deploy` no ambiente `producao` com login federado no Tailscale e chave SSH presa ao script (ADR 0020). Falta: regras da tailnet e credencial do Tailscale, e o primeiro deploy de verdade.
 11. [ ] **Docs e limpeza** (#15): ARCHITECTURE (novo diagrama), README, `docs/celular.md`, `docs/servidor.md`, CHANGELOG; `iniciar-treino.bat` e `treino servico` ficam só para desenvolvimento; ADRs 0009, 0011, 0012 e 0013 atualizados.
 
 ## Critério de pronto

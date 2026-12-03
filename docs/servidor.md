@@ -105,6 +105,32 @@ Ver se está rodando: `systemctl list-timers pacelab-backup.timer` e `sudo cat /
 
 Feito em 02/12/2026: OCI CLI 3.96.3, age 1.2.1 no servidor e 1.3.2 no PC. Primeiro backup com 10 MB; restauração num banco temporário com contagens e carga iguais às do banco em uso. Conferido também que a máquina não consegue apagar nem sobrescrever um backup (a Oracle responde "BucketNotFound").
 
+## Deploy automático (fase 9, etapa 10)
+Criar uma tag `vX.Y.Z` monta a imagem, publica e faz o deploy pelo `infra/servidor/deploy.sh` (ADR 0020; uso no dia a dia em `docs/runbooks/deploy.md`, volta em `docs/runbooks/rollback.md`). Montagem, uma vez:
+1. **Tailscale, regras da tailnet** (painel, Access controls): etiquetas e regras explícitas no lugar do "tudo liberado":
+   ```json
+   "tagOwners": {
+     "tag:servidor": ["autogroup:admin"],
+     "tag:ci":       ["autogroup:admin"],
+   },
+   "grants": [
+     // seus aparelhos continuam se vendo, inclusive o servidor
+     {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+     // a máquina do GitHub só alcança o SSH do servidor
+     {"src": ["tag:ci"], "dst": ["tag:servidor"], "ip": ["tcp:22"]},
+   ],
+   ```
+2. **Tailscale, servidor:** em Machines, no menu da máquina, **Edit ACL tags** com `tag:servidor` e **Disable key expiry** (máquina com etiqueta não pertence mais a um usuário; sem isso ela sai da tailnet quando a chave vence).
+3. **Tailscale, login do GitHub:** Settings, Trust credentials, **Credential**, OpenID Connect; Issuer GitHub (`https://token.actions.githubusercontent.com`); Subject `repo:almeidalucas78/pace-lab:environment:producao`; escopo **Auth Keys: Write** com a etiqueta `tag:ci`. Guardar o **Client ID** e a **Audience** nos segredos `TS_OAUTH_CLIENT_ID` e `TS_AUDIENCE` do ambiente `producao` (`gh secret set NOME --env producao`).
+4. **GitHub:** ambiente `producao` com regra de implantação só para tags `v*.*.*`, e os segredos `DEPLOY_HOST` (endereço do servidor na tailnet), `DEPLOY_KNOWN_HOSTS` (linha do `~/.ssh/known_hosts` do servidor) e `DEPLOY_SSH_KEY` (chave privada do CI).
+5. **Servidor:**
+   - `deploy.sh` (root, 755) e `conferir.py` em `/opt/pacelab`; `VERSAO=<versão no ar>` no `.env`.
+   - Chave do CI gerada no PC (`ssh-keygen -t ed25519 -N "" -f ~/.pacelab/deploy-ci`) e posta no `~/.ssh/authorized_keys` do `ubuntu` presa ao script:
+     ```
+     restrict,from="100.64.0.0/10,fd7a:115c:a1e0::/48",command="/opt/pacelab/deploy.sh" ssh-ed25519 AAAA... pacelab-deploy-ci
+     ```
+   - Conferir do PC: `ssh -i ~/.pacelab/deploy-ci ubuntu@<servidor> <versão no ar>` responde "já está no ar"; qualquer outro comando, "versão inválida".
+
 ## Manutenção
 - Atualizações de segurança: automáticas, todo dia; reinício às 4h quando o pacote pedir.
 - Ver o que foi atualizado: `less /var/log/unattended-upgrades/unattended-upgrades.log`.
