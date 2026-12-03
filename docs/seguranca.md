@@ -54,3 +54,5 @@ O que fazer quando algo dá errado, passo a passo:
 - [Segredo vazado](runbooks/segredo-vazado.md)
 - [Restaurar o banco a partir de um backup](runbooks/restaurar-backup.md)
 - [Tirar o acesso de todos os aparelhos](runbooks/derrubar-sessoes.md)
+- [Publicar uma versão no servidor (deploy)](runbooks/deploy.md)
+- [Voltar para a versão anterior (rollback)](runbooks/rollback.md)
