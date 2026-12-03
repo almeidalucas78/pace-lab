@@ -42,7 +42,7 @@ O ASVS (asvs.owasp.org, versão 5.0.0 de 30/05/2025) é a lista de verificação
 - [x] **CSRF:** `SameSite=Strict` no cookie e checagem de origem em toda rota que grava com cookie (`api/auth.py`, `_origem_confiavel`); o painel usa o cookie desde a etapa 7.
 - [ ] **Segredos no servidor:** só em variáveis de ambiente ou arquivo com permissão restrita, nunca dentro da imagem do contêiner.
 - [ ] **Registros (logs):** login, falhas de login e mudanças de conta registrados, sem senhas, tokens nem GPS.
-- [ ] **Backup** diário criptografado e teste de restauração.
+- [x] **Backup** diário criptografado e teste de restauração: age com a chave privada só no PC, Object Storage em que o servidor só cria e lista (não apaga nem sobrescreve); restauração testada em 02/12/2026 (ADR 0019).
 
 ## Controles contra força bruta (ASVS 6.1.1 e 6.3.1)
 

@@ -24,6 +24,7 @@ Regra do projeto: decisão com status **aceita** não é reaberta sem perguntar 
 | [0016](0016-qualidade-de-codigo.md) | Qualidade de código: ruff, mypy gradual, oxlint, checagens do projeto e pre-commit | aceita |
 | [0017](0017-contas-e-login.md) | Contas e login: tokens opacos, Argon2id, cadastro fechado por lista e Google sem biblioteca de OAuth | aceita |
 | [0018](0018-dados-por-usuario.md) | Dados por usuário: user_id em cada registro, conta passada ao services e dono no PC | aceita |
+| [0019](0019-backup-do-servidor.md) | Backup do servidor: pg_dump diário criptografado com age no Object Storage da Oracle | aceita |
 
 ## Modelo
 
