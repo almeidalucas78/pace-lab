@@ -50,6 +50,7 @@ jobs:
       - name: Deploy e volta automática (deploy.sh)
         working-directory: infra/servidor
         env:
+          PASTA: ${{ github.workspace }}/infra/servidor
           BACKUP: "true"
           ESPERA_S: "150"
         run: |
