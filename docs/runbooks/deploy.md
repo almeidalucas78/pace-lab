@@ -25,7 +25,7 @@ No servidor, pelo SSH da tailnet com a sua chave:
 
 ## Problemas comuns
 
-- **"Entrar na tailnet" falha:** o login federado foi recusado. No painel do Tailscale, Settings, Trust credentials, abrir a credencial e ver o erro; conferir o subject `repo:almeidalucas78/pace-lab:environment:producao` e a etiqueta `tag:ci`.
+- **"Entrar na tailnet" falha:** o login federado foi recusado. No painel do Tailscale, Settings, Trust credentials, abrir a credencial e ver o erro; conferir o subject `repo:almeidalucas78@45109700/pace-lab@1437798149:environment:producao` (o GitHub usa o formato imutável, com ids; o formato sem ids é recusado com 403) e a etiqueta `tag:ci`.
 - **SSH recusado ou "Host key verification failed":** a máquina mudou (recriada) ou a chave do CI saiu do `authorized_keys`. Atualizar os segredos `DEPLOY_KNOWN_HOSTS` e `DEPLOY_HOST` do ambiente `producao` (`docs/servidor.md`).
 - **"outro deploy em andamento":** esperar o outro terminar; o GitHub também enfileira (um deploy por vez).
 - **"VERSAO não está no .env":** acrescentar `VERSAO=<versão no ar>` ao `/opt/pacelab/.env`.
