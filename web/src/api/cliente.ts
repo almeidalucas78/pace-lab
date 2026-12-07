@@ -243,6 +243,9 @@ function buscar(caminho: string, init: RequestInit): Promise<Response> {
   return fetch(`${baseApi()}/api${caminho}`, { ...init, headers, credentials: 'same-origin' })
 }
 
+/** Mensagem de quando o aparelho não alcança o Pace Lab (sem rede, Tailscale desligado, servidor parado). */
+export const FORA_DO_AR = 'Sem conexão com o Pace Lab'
+
 export async function api<T>(caminho: string, init: RequestInit = {}): Promise<T> {
   let resp: Response
   try {
@@ -253,13 +256,13 @@ export async function api<T>(caminho: string, init: RequestInit = {}): Promise<T
       if (r === 'ok') resp = await buscar(caminho, init)
     }
   } catch {
-    mudarConexao(false) // celular sem rede, Tailscale desligado ou PC desligado
-    throw new ErroApi(0, 'PC fora do ar')
+    mudarConexao(false) // aparelho sem rede, Tailscale desligado ou servidor parado
+    throw new ErroApi(0, FORA_DO_AR)
   }
   if (resp.status >= 502 && resp.status <= 504 && !(await doBackend(resp))) {
-    // o `tailscale serve` responde 502 quando o `treino servico` está fechado
+    // o `tailscale serve` responde 502 quando a API não está rodando atrás dele
     mudarConexao(false)
-    throw new ErroApi(resp.status, 'PC fora do ar')
+    throw new ErroApi(resp.status, FORA_DO_AR)
   }
   mudarConexao(true)
   if (resp.status === 401) {

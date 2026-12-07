@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import tempfile
 import zipfile
 from pathlib import Path
@@ -13,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, Field
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from .. import services
 from ..config import ROOT, Settings, get_settings
@@ -31,6 +33,22 @@ api = APIRouter(prefix="/api")
 # App Android (Capacitor, ADR 0013): o painel roda em https://localhost dentro do app e chama a API pelo
 # endereço do Tailscale. Só essa origem é liberada; o painel no navegador usa o próprio site.
 ORIGEM_APP = "https://localhost"
+log = logging.getLogger("uvicorn.error")
+
+
+async def _erro_interno(request: Request, call_next):
+    """Exceção não tratada vira 500 com JSON aqui dentro, antes do CORS. Sem isso o Starlette responde por fora
+    do CORS, o app (outra origem) não consegue ler a resposta e mostra "fora do ar" no lugar do erro (07/12/2026).
+    O rastreamento completo continua no registro do servidor; a resposta não leva detalhe interno."""
+    try:
+        return await call_next(request)
+    except Exception:
+        log.exception("erro não tratado em %s %s", request.method, request.url.path)
+        return JSONResponse({"detail": "erro interno no servidor"}, status_code=500)
+
+
+# A ordem importa: o último registrado fica por fora. O CORS envolve o _erro_interno.
+app.add_middleware(BaseHTTPMiddleware, dispatch=_erro_interno)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[ORIGEM_APP],

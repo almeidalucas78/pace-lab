@@ -89,7 +89,7 @@ describe('atualização do app', () => {
     expect(div.textContent).toContain('Permita que o Pace Lab instale apps')
   })
 
-  it('PC fora do ar: fica quieto', async () => {
+  it('sem conexão: fica quieto', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
     const div = await montar(pluginFalso().plugin)
     expect(div.innerHTML).toBe('')
