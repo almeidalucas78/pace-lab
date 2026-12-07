@@ -242,7 +242,8 @@ def process_points(points: list[Point], sport: str, summary_distance_m: float | 
             while j > 0 and s.t_s - samples[j - 1].t_s <= 5:
                 j -= 1
             a = samples[j]
-            if j != i and a.dist_m is not None and s.dist_m is not None:
+            # pontos repetidos com o mesmo horário (acontece no Samsung Health) não dão velocidade
+            if j != i and a.dist_m is not None and s.dist_m is not None and s.t_s > a.t_s:
                 s.speed_ms = (s.dist_m - a.dist_m) / (s.t_s - a.t_s)
 
     removed, total_hr = _clean_hr(samples)
