@@ -109,6 +109,22 @@ def test_zonas_e_carga():
     assert trimp_from_zones(z) == pytest.approx(50, abs=0.2)  # 10 min x peso 5
 
 
+def test_pontos_com_horario_repetido_nao_quebram_a_velocidade():
+    """O Samsung Health às vezes manda dois pontos no mesmo segundo; a velocidade derivada não pode dividir por zero
+    (derrubou o envio de treinos do app em 07/12/2026)."""
+    from datetime import UTC, datetime, timedelta
+
+    from treino.ingest.files import Point
+
+    t0 = datetime(2026, 11, 20, 7, tzinfo=UTC)
+    tempos = [0, 10, 10, 10, 13, 16]  # três pontos no segundo 10; antes deles, nada na janela de 5 s
+    pontos = [Point(time=t0 + timedelta(seconds=t), dist=t * 3.0, hr=140) for t in tempos]
+    res = process_points(pontos, "run", None)
+    assert len(res.samples) == len(tempos)
+    assert res.samples[-1].speed_ms == pytest.approx(3.0)
+    assert res.samples[2].speed_ms is None  # mesmo horário do anterior: sem velocidade em vez de erro
+
+
 def test_fitness_e_fadiga():
     s = daily_series({date(2026, 1, 1): 100.0}, end=date(2026, 1, 8))
     assert s[0].form == 0 and s[1].fatigue > s[1].fitness > 0
