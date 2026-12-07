@@ -8,7 +8,7 @@ A etapa 10 da fase 9 (#14) pede deploy ao criar uma versão: backup, atualizar, 
 
 Alternativa considerada: o servidor procurar sozinho uma versão nova no GHCR (timer). Mais simples e sem acesso do GitHub à tailnet, mas o resultado não aparece no GitHub e falhas passariam sem aviso. Escolha do usuário em 02/12/2026: o GitHub faz o deploy.
 
-Verificado na documentação (dezembro de 2026): a `tailscale/github-action@v4` aceita login federado (OIDC do GitHub, entradas `oauth-client-id` e `audience`, permissão `id-token: write`), sem segredo do Tailscale guardado no GitHub; o nó criado é efêmero e precisa de etiqueta. O "subject" do token do GitHub num job com ambiente é `repo:<dono>/<repo>:environment:<ambiente>`. Regras da tailnet por `grants` com portas (`"ip": ["tcp:22"]`).
+Verificado na documentação (dezembro de 2026): a `tailscale/github-action@v4` aceita login federado (OIDC do GitHub, entradas `oauth-client-id` e `audience`, permissão `id-token: write`), sem segredo do Tailscale guardado no GitHub; o nó criado é efêmero e precisa de etiqueta. O "subject" do token do GitHub num job com ambiente é `repo:<dono>/<repo>:environment:<ambiente>`; repositórios com subject imutável (o caso deste) mandam `repo:<dono>@<id>/<repo>@<id>:environment:<ambiente>`. Regras da tailnet por `grants` com portas (`"ip": ["tcp:22"]`).
 
 ## Decisão
 - **Gatilho:** tag `vX.Y.Z` (ou `vX.Y.Z-alfa.N`). O job `deploy` do `imagem.yml` roda depois de publicar a imagem, no ambiente `producao`, que só aceita tags `v*.*.*` e guarda os segredos (endereço do servidor na tailnet, chave SSH, `known_hosts`, id do cliente do Tailscale e audiência).

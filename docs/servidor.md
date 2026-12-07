@@ -121,7 +121,7 @@ Criar uma tag `vX.Y.Z` monta a imagem, publica e faz o deploy pelo `infra/servid
    ],
    ```
 2. **Tailscale, servidor:** em Machines, no menu da máquina, **Edit ACL tags** com `tag:servidor` e **Disable key expiry** (máquina com etiqueta não pertence mais a um usuário; sem isso ela sai da tailnet quando a chave vence).
-3. **Tailscale, login do GitHub:** Settings, Trust credentials, **Credential**, OpenID Connect; Issuer GitHub (`https://token.actions.githubusercontent.com`); Subject `repo:almeidalucas78/pace-lab:environment:producao`; escopo **Auth Keys: Write** com a etiqueta `tag:ci`. Guardar o **Client ID** e a **Audience** nos segredos `TS_OAUTH_CLIENT_ID` e `TS_AUDIENCE` do ambiente `producao` (`gh secret set NOME --env producao`).
+3. **Tailscale, login do GitHub:** Settings, Trust credentials, **Credential**, OpenID Connect; Issuer GitHub (`https://token.actions.githubusercontent.com`); Subject `repo:almeidalucas78@45109700/pace-lab@1437798149:environment:producao` (formato imutável do GitHub, com os ids do dono e do repositório: `gh api repos/almeidalucas78/pace-lab/actions/oidc/customization/sub`); escopo **Auth Keys: Write** com a etiqueta `tag:ci`. Guardar o **Client ID** e a **Audience** nos segredos `TS_OAUTH_CLIENT_ID` e `TS_AUDIENCE` do ambiente `producao` (`gh secret set NOME --env producao`).
 4. **GitHub:** ambiente `producao` com regra de implantação só para tags `v*.*.*`, e os segredos `DEPLOY_HOST` (endereço do servidor na tailnet), `DEPLOY_KNOWN_HOSTS` (linha do `~/.ssh/known_hosts` do servidor) e `DEPLOY_SSH_KEY` (chave privada do CI).
 5. **Servidor:**
    - `deploy.sh` (root, 755) e `conferir.py` em `/opt/pacelab`; `VERSAO=<versão no ar>` no `.env`.
