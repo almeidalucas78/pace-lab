@@ -36,6 +36,10 @@ class Settings(BaseSettings):
 
     # Chat com IA
     ia_provedor: str = "claude"  # claude ou gemini
+    # Provedores que o chat aceita aqui. No servidor só gemini: o Claude usa a assinatura do Claude Code do PC.
+    ia_provedores: str = "claude,gemini"
+    # Além do dono (primeira conta), quem pode usar o chat, separados por vírgula; a cota da chave é do dono.
+    chat_emails: str = ""
     claude_modelo: str = "claude-opus-5-5"
     claude_esforco: str = ""  # low, medium, high, xhigh, max (vazio = padrão do modelo)
     gemini_api_key: str = ""  # chave gratuita do Google AI Studio
@@ -77,6 +81,20 @@ class Settings(BaseSettings):
     @property
     def emails_cadastro(self) -> set[str]:
         return {e.strip().lower() for e in self.cadastro_emails.split(",") if e.strip()}
+
+    @property
+    def provedores_ia(self) -> list[str]:
+        return [p.strip().lower() for p in self.ia_provedores.split(",") if p.strip()]
+
+    @property
+    def provedor_padrao(self) -> str:
+        """O IA_PROVEDOR, se for permitido aqui; senão o primeiro permitido."""
+        permitidos = self.provedores_ia
+        return self.ia_provedor if self.ia_provedor in permitidos or not permitidos else permitidos[0]
+
+    @property
+    def emails_chat(self) -> set[str]:
+        return {e.strip().lower() for e in self.chat_emails.split(",") if e.strip()}
 
     @property
     def google_ligado(self) -> bool:

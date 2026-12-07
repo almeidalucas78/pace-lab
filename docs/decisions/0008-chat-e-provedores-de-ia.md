@@ -19,3 +19,4 @@ O chat do painel e os clientes MCP (Claude Desktop/Code, agy) precisam das mesma
 - Cada conversa fica presa ao provedor em que começou.
 - A assinatura Google AI Pro não dá cota de API (conferido em 28/10/2026); ela inclui US$ 10/mês em créditos do Google Cloud, mas a página oficial não confirma o uso deles na API do Gemini. Usamos a chave gratuita.
 - Gemini com tempo limite e modelo de reserva para erros 503/504 do Google (28/10/2026).
+- Nota de 07/12/2026 (fase 9, #13): no servidor o chat é só com o Gemini (`IA_PROVEDORES=gemini`), porque o Claude depende da assinatura no PC; conversas antigas com o Claude podem ser lidas lá, mas não continuadas. O chat abre só para o dono (primeira conta) e para quem estiver em `CHAT_EMAILS`, já que a cota da chave é do dono. O Claude volta pelo app de desktop na fase 10.

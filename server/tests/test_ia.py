@@ -125,6 +125,37 @@ def test_api_de_chat(db, monkeypatch):
         assert r.status_code == 502 and r.json()["detail"] == "sem cota"
 
 
+def test_servidor_so_com_gemini_recusa_o_claude(db, monkeypatch):
+    """No servidor IA_PROVEDORES=gemini: o Claude (assinatura do PC) é recusado antes de chamar qualquer provedor,
+    e conversas antigas com o Claude podem ser lidas, mas não continuadas."""
+    falso = ProvedorFalso()
+    antiga = asyncio.run(conversar("conversa do PC", provedor="claude", fabrica=lambda *_: falso))["conversa_id"]
+    monkeypatch.setenv("IA_PROVEDORES", "gemini")
+    monkeypatch.setenv("IA_PROVEDOR", "claude")  # padrão que não vale aqui: cai no primeiro permitido
+    get_settings.cache_clear()
+    usados = []
+    monkeypatch.setattr(chat_mod, "criar_provedor", lambda nome, *_: usados.append(nome) or falso)
+    from treino.api.app import app
+
+    with TestClient(app) as c:
+        h = {"Authorization": "Bearer teste"}
+        assert c.get("/api/chat/opcoes", headers=h).json() == {
+            "liberado": True,
+            "provedores": ["gemini"],
+            "padrao": "gemini",
+        }
+        r = c.post("/api/chat", json={"mensagem": "oi"}, headers=h)
+        assert r.status_code == 200 and r.json()["provedor"] == "gemini"
+        r = c.post("/api/chat", json={"mensagem": "oi", "provedor": "claude"}, headers=h)
+        assert r.status_code == 400 and "gemini" in r.json()["detail"]
+        r = c.post("/api/chat", json={"mensagem": "e agora?", "conversa_id": antiga}, headers=h)
+        assert r.status_code == 400 and "comece uma nova" in r.json()["detail"]
+        assert len(c.get(f"/api/chat/conversas/{antiga}", headers=h).json()["mensagens"]) == 2
+    assert usados == ["gemini"]
+    with session_scope() as s:
+        assert len(services.list_conversations(s, do_dono(s))) == 2  # as recusas não criaram conversa
+
+
 def test_ferramentas_de_plano(db):
     plano = executar(
         "salvar_plano",

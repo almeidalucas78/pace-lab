@@ -36,6 +36,8 @@ const amostras = Array.from({ length: 60 }, (_, i) => ({
 
 const USUARIO = { id: 1, email: 'bia@exemplo.com', nome: 'Bia', google: false, senha: true }
 let logadoNoServidor = true // cookie válido (o JavaScript não vê; o servidor responde /auth/eu)
+const OPCOES_PC = { liberado: true, provedores: ['claude', 'gemini'], padrao: 'claude' }
+let opcoesChat: unknown = OPCOES_PC // /api/chat/opcoes: no servidor só o Gemini
 
 const ROTAS: [RegExp, unknown][] = [
   [/\/api\/carga\/atual/, { hoje: dia('2026-10-28'), ha_7_dias: dia('2026-10-21'), ha_28_dias: null, carga_7_dias: 0, fc_max_usada: 214, fc_max_origem: 'estimada' }],
@@ -62,6 +64,7 @@ beforeAll(() => {
     if (!logadoNoServidor && /\/api\/auth\/(eu|renovar)/.test(String(url))) {
       return new Response(JSON.stringify({ detail: 'faça login' }), { status: 401 })
     }
+    if (/\/api\/chat\/opcoes/.test(String(url))) return new Response(JSON.stringify(opcoesChat), { status: 200 })
     const rota = ROTAS.find(([re]) => re.test(String(url)))
     return new Response(JSON.stringify(rota ? rota[1] : {}), { status: rota ? 200 : 404 })
   })
@@ -69,6 +72,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   logadoNoServidor = true
+  opcoesChat = OPCOES_PC
   salvarSessao(USUARIO)
 })
 
@@ -123,6 +127,20 @@ describe('páginas', { timeout: 30_000 }, () => {
     const txt = await renderizar('/chat')
     expect(txt).toContain('Pergunte sobre seus treinos')
     expect(txt).toContain('Enviar')
+  })
+
+  it('chat no servidor: só o Gemini, sem o botão do Claude', async () => {
+    opcoesChat = { liberado: true, provedores: ['gemini'], padrao: 'gemini' }
+    const txt = await renderizar('/chat')
+    expect(txt).toContain('com Gemini')
+    expect([...document.querySelectorAll('.chat-form button')].map((b) => b.textContent)).toEqual(['Enviar'])
+  })
+
+  it('chat de conta sem permissão mostra o aviso e não o formulário', async () => {
+    opcoesChat = { liberado: false, provedores: ['gemini'], padrao: 'gemini' }
+    const txt = await renderizar('/chat')
+    expect(txt).toContain('liberado só para o dono')
+    expect(document.querySelector('.chat textarea')).toBeNull()
   })
 
   it('conectar celular mostra o endereço e o QR do navegador, sem token', async () => {
