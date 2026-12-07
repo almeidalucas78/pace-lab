@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { lerConexao, type Conexao } from '../api/cliente'
+import { FORA_DO_AR, lerConexao, type Conexao } from '../api/cliente'
 import { momentoLocal } from '../util/formato'
 
 export function useConexao(): Conexao {
@@ -32,10 +32,10 @@ export function AvisoConexao() {
   return (
     <div className="aviso-conexao">
       <div>
-        <strong>PC fora do ar.</strong>{' '}
+        <strong>{FORA_DO_AR}.</strong>{' '}
         {ultimoContato ? `Mostrando os dados guardados neste aparelho (de ${momentoLocal(ultimoContato)}).`
           : 'Ainda não há dados guardados neste aparelho.'}
-        <div className="pequeno">Confira se o PC está ligado, o Treino aberto e o Tailscale ativo nos dois aparelhos.</div>
+        <div className="pequeno">Confira a internet e se o Tailscale está ligado neste aparelho. Se continuar, o servidor pode estar parado.</div>
       </div>
       <button className="botao-sec" onClick={tentar} disabled={tentando}>{tentando ? 'Tentando...' : 'Tentar de novo'}</button>
     </div>

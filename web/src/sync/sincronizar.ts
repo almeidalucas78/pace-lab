@@ -1,7 +1,7 @@
 // Sincronização do app Android: lê os treinos da fonte no celular e envia ao servidor (ADR 0013).
 // Roda ao abrir o app, ao voltar para ele e no botão Sincronizar.
 
-import { api, baseApi, ErroApi, lerSessao } from '../api/cliente'
+import { api, baseApi, ErroApi, FORA_DO_AR, lerSessao } from '../api/cliente'
 import type { FonteTreinos, TreinoDaFonte } from './fontes'
 
 const DIA = 24 * 60 * 60 * 1000
@@ -26,7 +26,7 @@ export interface ResultadoSync {
 }
 
 export class ErroSync extends Error {
-  motivo: 'sem_permissao' | 'pc_fora' | 'fonte'
+  motivo: 'sem_permissao' | 'fora_do_ar' | 'fonte'
   constructor(motivo: ErroSync['motivo'], mensagem: string) {
     super(mensagem)
     this.motivo = motivo
@@ -89,8 +89,8 @@ export async function sincronizar(fonte: FonteTreinos, agora = Date.now()): Prom
     } catch (e) {
       // o que já foi enviado fica registrado; a marca não avança, então a próxima vez continua daqui
       gravar(chave(fonte.nome, 'enviados'), enviados)
-      if (e instanceof ErroApi && (e.status === 0 || e.message === 'PC fora do ar')) {
-        throw new ErroSync('pc_fora', 'PC fora do ar: os treinos serão enviados na próxima sincronização.')
+      if (e instanceof ErroApi && (e.status === 0 || e.message === FORA_DO_AR)) {
+        throw new ErroSync('fora_do_ar', `${FORA_DO_AR}: os treinos serão enviados na próxima sincronização.`)
       }
       throw e
     }

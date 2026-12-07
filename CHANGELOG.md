@@ -16,6 +16,14 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 - Backup do servidor (fase 9, etapa 6): cópia diária do banco às 03:15, criptografada (age, chave só no PC do dono) e guardada no armazenamento da Oracle, com 7 diários e 4 semanais. O servidor só consegue criar backups, nunca apagar nem trocar. Restauração testada; passo a passo em `docs/runbooks/restaurar-backup.md` (ADR 0019).
 - Postgres (fase 9, etapa 4): driver `psycopg`; os testes rodam também em Postgres 18, no CI (job novo) e no PC pelo Docker (`infra/teste/docker-compose.yml`).
 
+### Mudado
+- App Android com o ícone do painel (quadrado azul com o gráfico) no lugar do ícone padrão do Capacitor.
+- Mensagem de conexão: "Sem conexão com o Pace Lab" no lugar de "PC fora do ar", com dicas que valem para o servidor. O endereço antigo do painel no PC deixou de ser publicado na tailnet (o PC fica só para desenvolvimento).
+
+### Corrigido
+- Sincronização do app: treinos com pontos repetidos no mesmo segundo derrubavam o envio do lote (divisão por zero no cálculo da velocidade).
+- Erro inesperado no servidor agora chega ao app como erro (500 com a mensagem), e não como "fora do ar".
+
 ## [0.8.0] - 2026-11-12 (fase 8)
 
 ### Mudado

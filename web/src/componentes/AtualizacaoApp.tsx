@@ -32,7 +32,7 @@ export function AtualizacaoApp({ plugin = pluginAtualizacao, instalada = versaoI
       const v = await procurarAtualizacao(await instalada())
       setEstado((e) => (v && (e.tipo === 'nada' || e.tipo === 'disponivel') ? { tipo: 'disponivel', versao: v } : e))
     } catch {
-      // PC fora do ar: tenta de novo na próxima abertura, sem aviso
+      // sem conexão: tenta de novo na próxima abertura, sem aviso
     }
   }, [instalada])
 

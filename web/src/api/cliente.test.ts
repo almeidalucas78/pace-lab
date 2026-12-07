@@ -99,15 +99,15 @@ describe('cliente da API no navegador (login em cookie)', () => {
 describe('celular (fase 6)', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('sem resposta do PC marca fora do ar; resposta volta ao normal', async () => {
+  it('sem resposta do servidor marca fora do ar; resposta volta ao normal', async () => {
     const ouvinte = vi.fn()
     window.addEventListener('pace-lab:conexao', ouvinte)
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    await expect(api('/perfil')).rejects.toMatchObject({ status: 0, message: 'PC fora do ar' })
+    await expect(api('/perfil')).rejects.toMatchObject({ status: 0, message: 'Sem conexão com o Pace Lab' })
     expect(lerConexao().online).toBe(false)
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 502 }))
-    await expect(api('/perfil')).rejects.toMatchObject({ message: 'PC fora do ar' })
+    await expect(api('/perfil')).rejects.toMatchObject({ message: 'Sem conexão com o Pace Lab' })
     expect(lerConexao().online).toBe(false)
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(resposta(200, {}))
@@ -118,7 +118,7 @@ describe('celular (fase 6)', () => {
     window.removeEventListener('pace-lab:conexao', ouvinte)
   })
 
-  it('erro 502 do nosso backend (ex.: a IA falhou) não é PC fora do ar', async () => {
+  it('erro 502 do nosso backend (ex.: a IA falhou) não é falta de conexão', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(resposta(502, { detail: 'Gemini: 503 high demand' }))
     await expect(api('/chat')).rejects.toMatchObject({ status: 502, message: 'Gemini: 503 high demand' })
     expect(lerConexao().online).toBe(true)

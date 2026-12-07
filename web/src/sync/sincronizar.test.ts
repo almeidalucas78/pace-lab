@@ -99,7 +99,7 @@ describe('sincronização do app', () => {
     expect(r.semPercurso).toBe(true)
   })
 
-  it('PC fora do ar: não avança a marca e continua de onde parou', async () => {
+  it('sem conexão: não avança a marca e continua de onde parou', async () => {
     const fonte = fonteFalsa([treino('a', 3), treino('b', 2), treino('c', 1), treino('d', 0)])
     let chamadas = 0
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
@@ -109,7 +109,7 @@ describe('sincronização do app', () => {
     })
     const erro = await sincronizar(fonte, AGORA).catch((e: unknown) => e)
     expect(erro).toBeInstanceOf(ErroSync)
-    expect((erro as ErroSync).motivo).toBe('pc_fora')
+    expect((erro as ErroSync).motivo).toBe('fora_do_ar')
     expect(ultimaSincronizacao('samsung_health')).toBeNull()
     vi.restoreAllMocks()
     const { corpos } = apiFalsa()
