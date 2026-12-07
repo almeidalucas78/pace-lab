@@ -519,6 +519,21 @@ def add_chat_message(
     return m
 
 
+def pode_usar_chat(session: Session, conta: Conta) -> bool:
+    """O dono (primeira conta) sempre; outras contas só se o e-mail estiver em CHAT_EMAILS (a cota é do dono)."""
+    dono = session.scalar(select(User.id).order_by(User.id).limit(1))
+    if conta.user_id == dono:
+        return True
+    email = session.scalar(select(User.email).where(User.id == conta.user_id))
+    return email is not None and email.lower() in conta.settings.emails_chat
+
+
+def opcoes_chat(session: Session, conta: Conta) -> dict:
+    """O que o painel mostra no chat: se a conta pode usar e com quais provedores."""
+    s = conta.settings
+    return {"liberado": pode_usar_chat(session, conta), "provedores": s.provedores_ia, "padrao": s.provedor_padrao}
+
+
 def get_conversation(session: Session, conta: Conta, conversation_id: int) -> Conversation | None:
     """Conversa pelo id, só se for da conta."""
     c = session.get(Conversation, conversation_id)

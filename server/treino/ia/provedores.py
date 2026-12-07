@@ -17,6 +17,10 @@ class ErroIA(Exception):
     """Falha do provedor (login, cota, rede). A mensagem vai para o usuário."""
 
 
+class ProvedorIndisponivel(ErroIA):
+    """Provedor fora do IA_PROVEDORES deste lugar (ex.: Claude no servidor). Pedido errado, não falha do provedor."""
+
+
 @dataclass
 class Resposta:
     texto: str

@@ -107,6 +107,8 @@ def test_conversas_separadas(cli, monkeypatch):
             return Resposta(texto="ok")
 
     monkeypatch.setattr(chat_mod, "criar_provedor", lambda *_: Falso())
+    monkeypatch.setenv("CHAT_EMAILS", "bia@exemplo.com")  # o chat só abre para o dono e quem estiver na lista
+    get_settings.cache_clear()
     ca = cli.post("/api/chat", json={"mensagem": "conversa de A"}, headers=A).json()["conversa_id"]
     assert cli.get("/api/chat/conversas", headers=cli.b).json() == []
     assert cli.get(f"/api/chat/conversas/{ca}", headers=cli.b).status_code == 404
@@ -116,6 +118,29 @@ def test_conversas_separadas(cli, monkeypatch):
     cb = cli.post("/api/chat", json={"mensagem": "conversa de B"}, headers=cli.b).json()["conversa_id"]
     assert [c["id"] for c in cli.get("/api/chat/conversas", headers=cli.b).json()] == [cb]
     assert [c["id"] for c in cli.get("/api/chat/conversas", headers=A).json()] == [ca]
+
+
+def test_chat_so_para_o_dono_e_quem_estiver_em_chat_emails(cli, monkeypatch):
+    from treino.ia import chat as chat_mod
+    from treino.ia.provedores import Resposta
+
+    class Falso:
+        async def responder(self, mensagem, historico, sessao):
+            return Resposta(texto="ok")
+
+    monkeypatch.setattr(chat_mod, "criar_provedor", lambda *_: Falso())
+    assert cli.get("/api/chat/opcoes", headers=A).json()["liberado"] is True
+    assert cli.get("/api/chat/opcoes", headers=cli.b).json()["liberado"] is False
+    r = cli.post("/api/chat", json={"mensagem": "oi"}, headers=cli.b)
+    assert r.status_code == 403 and "dono" in r.json()["detail"]
+    with session_scope() as s:
+        assert s.scalar(select(func.count()).select_from(Conversation)) == 0  # nada foi gravado
+    assert cli.post("/api/chat", json={"mensagem": "oi"}, headers=A).status_code == 200
+
+    monkeypatch.setenv("CHAT_EMAILS", "outra@exemplo.com, BIA@exemplo.com")
+    get_settings.cache_clear()
+    assert cli.get("/api/chat/opcoes", headers=cli.b).json()["liberado"] is True
+    assert cli.post("/api/chat", json={"mensagem": "oi"}, headers=cli.b).status_code == 200
 
 
 def test_ferramentas_da_ia_respeitam_a_conta(cli):

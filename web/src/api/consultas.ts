@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ErroApi, api } from './cliente'
 import type {
-  Aderencia, Amostra, CargaAtual, Conversa, ConversaResumo, DetalheTreino, DiaCarga, Perfil, Plano,
+  Aderencia, Amostra, CargaAtual, Conversa, ConversaResumo, DetalheTreino, DiaCarga, OpcoesChat, Perfil, Plano,
   ResumoTreino, Semana,
 } from './tipos'
 
@@ -62,6 +62,9 @@ export const useAderencia = (id: number) =>
   useQuery({ queryKey: ['planos', id, 'aderencia'], queryFn: () => api<Aderencia>(`/planos/${id}/aderencia`) })
 
 export const usePlanos = () => useQuery({ queryKey: ['planos', 'lista'], queryFn: () => api<Plano[]>('/planos') })
+
+export const useOpcoesChat = () =>
+  useQuery({ queryKey: ['conversas', 'opcoes'], queryFn: () => api<OpcoesChat>('/chat/opcoes'), staleTime: 60 * 60_000 })
 
 export const useConversas = () =>
   useQuery({ queryKey: ['conversas'], queryFn: () => api<ConversaResumo[]>('/chat/conversas') })

@@ -9,7 +9,7 @@ from .. import services
 from ..config import Settings, get_settings
 from ..conta import Conta, do_dono
 from ..db import Conversation, session_scope
-from .provedores import ErroIA, Provedor, criar_provedor
+from .provedores import ErroIA, Provedor, ProvedorIndisponivel, criar_provedor
 
 
 async def conversar(
@@ -36,10 +36,19 @@ async def conversar(
                 raise ErroIA(f"conversa {conversa_id} não existe")
             if provedor and provedor != c.provider:
                 raise ErroIA(f"a conversa {conversa_id} é com {c.provider}; para usar {provedor}, comece outra")
+            if c.provider not in settings.provedores_ia:
+                raise ProvedorIndisponivel(
+                    f"esta conversa é com {c.provider}, que não está disponível aqui; comece uma nova "
+                    f"(com {settings.provedor_padrao})"
+                )
             nome, sessao = c.provider, c.provider_session_id
             historico = services.chat_history(s, c.id)
         else:
-            nome, sessao, historico = provedor or settings.ia_provedor, None, []
+            nome, sessao, historico = provedor or settings.provedor_padrao, None, []
+            if nome not in settings.provedores_ia:
+                raise ProvedorIndisponivel(
+                    f"{nome} não está disponível aqui; use {' ou '.join(settings.provedores_ia)}"
+                )
             conversa_id = services.create_conversation(s, conta, nome, title=mensagem[:80]).id
 
     inicio = datetime.now(UTC)

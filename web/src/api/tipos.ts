@@ -196,10 +196,19 @@ export interface Aderencia {
   observacao?: string
 }
 
+export type ProvedorIA = 'claude' | 'gemini'
+
+/** GET /api/chat/opcoes: no servidor só o Gemini; o chat abre só para o dono (e quem estiver em CHAT_EMAILS). */
+export interface OpcoesChat {
+  liberado: boolean
+  provedores: ProvedorIA[]
+  padrao: ProvedorIA
+}
+
 export interface ConversaResumo {
   id: number
   titulo: string | null
-  provedor: 'claude' | 'gemini'
+  provedor: ProvedorIA
   atualizada: string
 }
 
@@ -217,7 +226,7 @@ export interface Conversa extends ConversaResumo {
 
 export interface RespostaChat {
   conversa_id: number
-  provedor: 'claude' | 'gemini'
+  provedor: ProvedorIA
   resposta: string
   ferramentas: string[]
 }

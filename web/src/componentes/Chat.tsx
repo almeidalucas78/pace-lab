@@ -3,8 +3,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from '../api/cliente'
-import { useConversa, useConversas } from '../api/consultas'
-import type { Conversa, MensagemChat, RespostaChat } from '../api/tipos'
+import { useConversa, useConversas, useOpcoesChat } from '../api/consultas'
+import type { Conversa, MensagemChat, ProvedorIA, RespostaChat } from '../api/tipos'
 import { useContextoPagina } from '../contexto'
 
 // Ferramentas que gravam algo: depois delas, os dados da tela são recarregados.
@@ -17,6 +17,8 @@ const NOMES_FERRAMENTAS: Record<string, string> = {
   plano_atual: 'plano', aderencia_plano: 'aderência', alterar_sessao: 'alterou sessão',
   adicionar_sessao: 'acrescentou sessão', arquivar_plano: 'arquivou o plano', listar_planos: 'planos',
 }
+
+const NOME_PROVEDOR: Record<ProvedorIA, string> = { claude: 'Claude', gemini: 'Gemini' }
 
 function Mensagem({ m }: { m: Pick<MensagemChat, 'papel' | 'texto' | 'ferramentas'> }) {
   return (
@@ -34,10 +36,14 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
   const qc = useQueryClient()
   const { descricao } = useContextoPagina()
   const [conversaId, setConversaId] = useState<number | null>(null)
-  const [provedor, setProvedor] = useState<'claude' | 'gemini'>('claude')
+  const [escolhido, setEscolhido] = useState<ProvedorIA | null>(null)
   const [texto, setTexto] = useState('')
   const [usarContexto, setUsarContexto] = useState(true)
   const conversas = useConversas()
+  const opcoes = useOpcoesChat()
+  // O servidor diz quais provedores valem aqui (no servidor, só o Gemini) e se esta conta pode usar o chat.
+  const permitidos = opcoes.data?.provedores ?? []
+  const provedor: ProvedorIA = escolhido && permitidos.includes(escolhido) ? escolhido : (opcoes.data?.padrao ?? 'gemini')
   const conversa = useConversa(conversaId)
   const fim = useRef<HTMLDivElement>(null)
 
@@ -92,6 +98,10 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
   }
 
   const provedorAtual = conversa.data?.provedor ?? provedor
+  const liberado = opcoes.data?.liberado ?? true
+  // Conversa antiga com um provedor que não vale aqui (ex.: Claude, vinda do PC): dá para ler, não para continuar.
+  const conversaParada = conversaId != null && conversa.data != null && opcoes.data != null
+    && !permitidos.includes(conversa.data.provedor)
 
   return (
     <aside className={`chat${pagina ? ' pagina' : ''}`}>
@@ -117,13 +127,24 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
         {enviar.isPending && (
           <>
             <Mensagem m={{ papel: 'user', texto: enviar.variables ?? '', ferramentas: null }} />
-            <div className="msg assistant fraco"><span className="pensando">{provedorAtual === 'gemini' ? 'Gemini' : 'Claude'} pensando</span></div>
+            <div className="msg assistant fraco"><span className="pensando">{NOME_PROVEDOR[provedorAtual]} pensando</span></div>
           </>
         )}
         {enviar.isError && <div className="erro-caixa">{enviar.error.message}</div>}
+        {conversaParada && (
+          <div className="aviso-caixa">
+            Esta conversa foi com o {NOME_PROVEDOR[provedorAtual]}, que não está disponível aqui. Dá para ler;
+            para continuar, comece uma nova conversa.
+          </div>
+        )}
         <div ref={fim} />
       </div>
 
+      {!liberado ? (
+        <div className="chat-form fraco pequeno">
+          O chat está liberado só para o dono do Pace Lab por enquanto.
+        </div>
+      ) : (
       <div className="chat-form">
         {descricao && (
           <label className="contexto-chat linha" style={{ gap: 6 }}>
@@ -134,18 +155,21 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
         <textarea className="campo" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={teclado}
                   placeholder="Escreva... (Enter envia, Shift+Enter quebra linha)" />
         <div className="linha entre">
-          {conversaId == null ? (
+          {conversaId == null && permitidos.length > 1 ? (
             <div className="abas">
-              {(['claude', 'gemini'] as const).map((p) => (
-                <button key={p} className={provedor === p ? 'ativa' : ''} onClick={() => setProvedor(p)}>
-                  {p === 'claude' ? 'Claude' : 'Gemini'}
+              {permitidos.map((p) => (
+                <button key={p} className={provedor === p ? 'ativa' : ''} onClick={() => setEscolhido(p)}>
+                  {NOME_PROVEDOR[p]}
                 </button>
               ))}
             </div>
-          ) : <span className="fraco pequeno">com {provedorAtual === 'gemini' ? 'Gemini' : 'Claude'}</span>}
-          <button className="botao" onClick={mandar} disabled={!texto.trim() || enviar.isPending}>Enviar</button>
+          ) : <span className="fraco pequeno">com {NOME_PROVEDOR[provedorAtual]}</span>}
+          <button className="botao" onClick={mandar} disabled={!texto.trim() || enviar.isPending || conversaParada}>
+            Enviar
+          </button>
         </div>
       </div>
+      )}
     </aside>
   )
 }

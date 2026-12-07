@@ -19,7 +19,7 @@ from ..config import ROOT, Settings, get_settings
 from ..conta import Conta, SemConta, da_conta, do_dono
 from ..db import session_scope
 from ..ia.chat import conversar
-from ..ia.provedores import ErroIA
+from ..ia.provedores import ErroIA, ProvedorIndisponivel
 from ..notify import describe_new, notify
 from . import auth as rotas_auth
 
@@ -129,12 +129,23 @@ class ChatIn(BaseModel):
     contexto: str | None = Field(None, max_length=500, description="o que o usuário está vendo no painel")
 
 
+@api.get("/chat/opcoes")
+def chat_opcoes(conta: Conta = Depends(auth)):
+    with session_scope() as s:
+        return services.opcoes_chat(s, conta)
+
+
 @api.post("/chat")
 async def chat(body: ChatIn, conta: Conta = Depends(auth)):
+    with session_scope() as s:
+        if not services.pode_usar_chat(s, conta):
+            raise HTTPException(403, "o chat está liberado só para o dono do Pace Lab por enquanto")
     try:
         return await conversar(
             body.mensagem, body.conversa_id, body.provedor, conta.settings, contexto=body.contexto, conta=conta
         )
+    except ProvedorIndisponivel as e:
+        raise HTTPException(400, str(e)) from e
     except ErroIA as e:
         raise HTTPException(502, str(e)) from e
 
