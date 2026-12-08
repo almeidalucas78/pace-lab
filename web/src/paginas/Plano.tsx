@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAderencia, useAderenciaAtiva, usePlano, usePlanoAtivo, usePlanos } from '../api/consultas'
 import type { Aderencia, Plano as TPlano } from '../api/tipos'
 import { Estado } from '../componentes/Estado'
-import { SemanasPlano } from '../componentes/SemanasPlano'
+import { hojeLocal, SemanasPlano, segundaDa } from '../componentes/SemanasPlano'
 import { useDescreverPagina } from '../contexto'
 import { dataCurta } from '../util/formato'
 
@@ -32,9 +33,20 @@ function Resumo({ a }: { a: Aderencia }) {
   )
 }
 
+/** "semana 2 de 5" pelo calendário (segunda a domingo); nada antes do início nem depois do fim. */
+function semanaDoPlano(inicio: string, fim: string, hoje: string): string | null {
+  const dias = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000)
+  const primeira = segundaDa(inicio)
+  const total = Math.floor(dias(primeira, segundaDa(fim)) / 7) + 1
+  if (hoje < inicio || hoje > fim) return null
+  return `semana ${Math.floor(dias(primeira, segundaDa(hoje)) / 7) + 1} de ${total}`
+}
+
 function VerPlano({ plano, aderencia }: { plano: TPlano; aderencia: Aderencia | null | undefined }) {
   useDescreverPagina(`o usuário está vendo o plano #${plano.id} ("${plano.titulo}", ${plano.inicio} a ${plano.fim}, `
     + `${plano.status}); use plano_atual e aderencia_plano com esse id`)
+  const [hoje] = useState(hojeLocal)
+  const semana = plano.status === 'ativo' ? semanaDoPlano(plano.inicio, plano.fim, hoje) : null
   return (
     <div className="pilha">
       <div>
@@ -44,14 +56,27 @@ function VerPlano({ plano, aderencia }: { plano: TPlano; aderencia: Aderencia | 
         </div>
         <p className="subtitulo">
           {dataCurta(plano.inicio)} a {dataCurta(plano.fim)}
-          {plano.objetivo && <> · {plano.objetivo}</>}
+          {semana && <> · {semana}</>}
           {plano.substituido_por && <> · substituído pelo <Link to={`/plano/${plano.substituido_por}`}>plano #{plano.substituido_por}</Link></>}
         </p>
       </div>
+      {(plano.objetivo || plano.notas) && (
+        <div className="cartao pilha cabecalho-plano">
+          {plano.objetivo && <div><span className="rotulo">Objetivo</span><div className="objetivo-plano">{plano.objetivo}</div></div>}
+          {plano.notas && <div><span className="rotulo">Como funciona</span><div className="notas-plano">{plano.notas}</div></div>}
+        </div>
+      )}
+      {!plano.notas && plano.status === 'ativo' && (
+        <div className="fraco pequeno">
+          Para ver a lógica do plano aqui, peça no chat: "complete as notas do plano e de cada sessão".
+        </div>
+      )}
       {aderencia && <Resumo a={aderencia} />}
       {aderencia?.observacao && <div className="fraco pequeno">{aderencia.observacao}</div>}
-      <div className="cartao"><SemanasPlano sessoes={plano.sessoes ?? []} aderencia={aderencia} /></div>
-      {plano.notas && <div className="cartao"><h2>Notas</h2>{plano.notas}</div>}
+      <div className="cartao">
+        <SemanasPlano sessoes={plano.sessoes ?? []} aderencia={aderencia} />
+        <div className="fraco pequeno" style={{ marginTop: 12 }}>Toque numa sessão para ver para que serve e como fazer.</div>
+      </div>
     </div>
   )
 }

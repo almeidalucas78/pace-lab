@@ -233,20 +233,42 @@ Zona = Literal["z1", "z2", "z3", "z4", "z5"]
 PlanoId = Annotated[int | None, Field(description="id do plano; vazio = plano ativo")]
 
 
+NotasPlano = Annotated[
+    str | None,
+    Field(
+        description="como o plano funciona, em poucas linhas (aparece no topo do plano no painel): a lógica da "
+        "semana, as fases e como as metas evoluem, ex.: terça é o treino forte, sexta rodagem leve; as duas primeiras "
+        "semanas constroem base, depois o ritmo aperta"
+    ),
+]
+
+
 class SessaoIn(BaseModel):
     """Uma sessão do plano. Todas as metas são opcionais: use só as que fazem sentido."""
 
     dia: DataObrig
     esporte: Annotated[EsportePlano, Field(description="rest = descanso")]
     tipo: TipoSessao
-    descricao: Annotated[str | None, Field(description="o que fazer, ex.: 6x800 m com 2 min de trote")] = None
+    descricao: Annotated[
+        str | None,
+        Field(
+            description="o que fazer, passo a passo e curto, ex.: 15 min aquecimento; 6x800 m a 4:20/km com 2 min "
+            "de trote; 10 min desaquecimento"
+        ),
+    ] = None
     distancia_km: Annotated[float | None, Field(gt=0, le=100)] = None
     duracao_min: Annotated[float | None, Field(gt=0, le=600)] = None
     ritmo_min: Annotated[Ritmo, Field(description="ritmo mais rápido aceito, ex.: 5:30")] = None
     ritmo_max: Annotated[Ritmo, Field(description="ritmo mais lento aceito, ex.: 5:50")] = None
     zona_fc: Annotated[Zona | None, Field(description="zona de FC alvo")] = None
     esforco: Annotated[float | None, Field(ge=1, le=10, description="percepção de esforço alvo, 1 a 10")] = None
-    notas: str | None = None
+    notas: Annotated[
+        str | None,
+        Field(
+            description="para que serve a sessão, em uma ou duas frases (aparece no detalhe da sessão no painel), "
+            "ex.: acostuma o corpo a sustentar ritmo perto do de prova"
+        ),
+    ] = None
 
 
 def _sessao_para_servico(x: SessaoIn | dict) -> dict:
@@ -278,7 +300,7 @@ def salvar_plano(
     fim: DataObrig,
     sessoes: Annotated[list[SessaoIn], Field(min_length=1, max_length=400)],
     objetivo: Annotated[str | None, Field(description="objetivo do plano, ex.: 10 km em 50 min")] = None,
-    notas: str | None = None,
+    notas: NotasPlano = None,
 ) -> dict:
     with session_scope() as s:
         return services.create_plan(
@@ -369,6 +391,26 @@ def alterar_sessao(
 def adicionar_sessao(sessao: SessaoIn, plano_id: PlanoId = None) -> dict:
     with session_scope() as s:
         return services.add_session(s, atual(s), plano_id, _sessao_para_servico(sessao))
+
+
+@ferramenta(
+    "Muda título, objetivo ou notas (como o plano funciona) de um plano existente, sem mexer nas sessões. "
+    "Para apagar objetivo ou notas, ponha o nome do campo em 'limpar'.",
+    somente_leitura=False,
+)
+def alterar_plano(
+    plano_id: PlanoId = None,
+    titulo: Annotated[str | None, Field(min_length=1, max_length=200)] = None,
+    objetivo: str | None = None,
+    notas: NotasPlano = None,
+    limpar: list[Literal["objetivo", "notas"]] | None = None,
+) -> dict:
+    mudancas: dict[str, object] = {
+        k: v for k, v in {"title": titulo, "goal": objetivo, "notes": notas}.items() if v is not None
+    }
+    mudancas.update({{"objetivo": "goal", "notas": "notes"}[c]: None for c in limpar or []})
+    with session_scope() as s:
+        return services.update_plan(s, atual(s), plano_id, mudancas)
 
 
 @ferramenta(

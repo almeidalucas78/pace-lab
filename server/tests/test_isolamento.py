@@ -95,6 +95,8 @@ def test_planos_e_sensacoes_ficam_com_o_dono(cli):
         with pytest.raises(ValueError):
             services.update_session(s, b, sid, {}, cancel=True)  # sessão do plano de A
         with pytest.raises(ValueError):
+            services.update_plan(s, b, pa, {"notes": "não é meu"})  # plano de A
+        with pytest.raises(ValueError):
             services.add_sensation(s, b, "não é meu", activity_id=aid)  # treino de A
     assert cli.get("/api/sensacoes", headers=cli.b).json() == []
     assert len(cli.get("/api/sensacoes", headers=A).json()) == 1
