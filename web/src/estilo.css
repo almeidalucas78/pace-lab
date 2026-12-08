@@ -366,3 +366,88 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .erro-texto { color: var(--ruim-tinta); }
 .email-menu { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; color: var(--texto-2); font-size: 0.87rem; }
 .topo-celular a.botao-sec { color: var(--texto); text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ---------- visão geral (fase 10) ---------- */
+.fila { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.fila > * { min-width: 0; display: flex; flex-direction: column; }
+.fila > .largo { flex: 2 1 560px; }
+.fila > .estreito { flex: 1 1 320px; }
+.fila > * > .cartao { flex: 1; }
+.cartao-col { display: flex; flex-direction: column; gap: 14px; }
+.cartao-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cartao-cab .rotulo { font-size: 0.82rem; }
+.cartao-chamada { font-size: 1.12rem; font-weight: 600; }
+.titulo-treino { font-family: var(--fonte-titulo); font-weight: 400; font-size: 1.35rem; line-height: 1.3; }
+.mini-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mini-numeros.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mini { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--raio-p); background: var(--superficie-2); min-width: 0; }
+.mini-rotulo { font-size: 0.75rem; color: var(--texto-2); }
+.mini-valor { font-size: 1.35rem; font-weight: 600; overflow-wrap: anywhere; }
+.mini-detalhe { font-size: 0.7rem; color: var(--texto-2); }
+.link-seta { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: 0.87rem; font-weight: 600; color: var(--texto); }
+.legenda { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.75rem; color: var(--texto-2); }
+.legenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.amostra { width: 12px; height: 12px; border-radius: 3px; flex: none; box-sizing: border-box; }
+.amostra.faixa { width: 14px; height: 10px; background: var(--faixa); border: 1px solid var(--pista); }
+.amostra.planejado { border: 1.5px dashed var(--feito); }
+
+/* medidor da forma: cinco estados lado a lado e o ponto de hoje */
+.medidor { position: relative; height: 40px; }
+.medidor-trilho { position: absolute; left: 0; right: 0; top: 10px; display: flex; gap: 3px; height: 10px; }
+.medidor-trilho > span { border-radius: 5px; }
+.medidor-ponto { position: absolute; top: 3px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: var(--texto); border: 4px solid var(--superficie); transform: translateX(-50%); }
+.medidor-marca { position: absolute; top: 24px; transform: translateX(-50%); font-size: 0.7rem; color: var(--texto-2); }
+.medidor-nomes { display: flex; gap: 3px; font-size: 0.68rem; line-height: 1.25; color: var(--texto-2); }
+.medidor-nomes > span { text-align: center; white-space: nowrap; overflow: visible; }
+.medidor-nomes > span.atual { font-weight: 700; }
+.fundo-bom { background: var(--bom); }
+.fundo-atencao { background: var(--atencao); }
+.fundo-ruim { background: var(--ruim); }
+.fundo-abaixo { background: var(--abaixo); }
+
+/* corrida por semana: barras com a faixa desta semana atrás */
+.semanas-faixa { position: relative; height: 206px; }
+.semanas-faixa-area { position: absolute; left: 28px; right: 0; bottom: 0; height: 200px; }
+.semanas-faixa-banda { position: absolute; left: 0; right: 0; background: var(--faixa); border-top: 1.5px solid var(--pista); border-bottom: 1.5px solid var(--pista); }
+.semanas-faixa-base { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--borda); }
+.semanas-faixa-barras { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.semana-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.semana-col > span { font-size: 0.72rem; font-weight: 600; }
+.semana-barra { position: relative; width: min(24px, 70%); box-sizing: border-box; border-radius: 8px 8px 4px 4px; background: var(--barra); }
+.semana-barra.abaixo { background: var(--abaixo); }
+.semana-barra.no_limite { background: var(--atencao); }
+.semana-barra.fora_da_faixa { background: var(--ruim); }
+.semana-barra.atual { background: transparent; border: 2px dashed var(--feito); }
+.semana-barra.atual > div { position: absolute; left: -2px; right: -2px; bottom: -2px; border-radius: 4px; background: var(--feito); }
+.semanas-faixa-y { position: absolute; left: 0; font-size: 0.7rem; color: var(--texto-2); transform: translateY(50%); }
+.semanas-faixa-x { display: flex; margin-left: 28px; }
+.semanas-faixa-x > span { flex: 1; min-width: 0; text-align: center; font-size: 0.7rem; color: var(--texto-2); white-space: nowrap; overflow: hidden; }
+.amostra.barra { background: var(--barra); }
+.amostra.abaixo { background: var(--abaixo); }
+.amostra.atencao { background: var(--atencao); }
+.amostra.ruim { background: var(--ruim); }
+
+/* lista da semana do plano */
+.lista-semana { display: flex; flex-direction: column; }
+.item-semana { display: flex; align-items: center; gap: 14px; min-height: 62px; border-bottom: 1px solid var(--borda); }
+.item-semana:last-of-type { border-bottom: 0; }
+.item-semana.limpo { width: 100%; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--borda); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.item-semana.limpo:last-of-type { border-bottom: 0; }
+.item-semana.limpo:hover .item-semana-dia { text-decoration: underline; }
+.item-semana-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.item-semana-dia { font-size: 0.95rem; font-weight: 600; color: var(--texto); }
+.item-semana-tipo { font-size: 0.82rem; color: var(--texto-2); }
+.item-semana-meta { font-size: 1rem; font-weight: 600; white-space: nowrap; }
+.item-semana.riscado .item-semana-dia, .item-semana.riscado .item-semana-meta { color: var(--texto-2); text-decoration: line-through; }
+
+/* zonas, versão compacta */
+.zonas-compactas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+.zonas-compactas > span { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--texto-2); }
+.zonas-compactas b { color: var(--texto); font-weight: 600; }
+.zonas-compactas .zona-chip { min-width: 26px; height: 18px; font-size: 0.65rem; }
+
+@media (max-width: 720px) {
+  .fila > .largo, .fila > .estreito { flex-basis: 100%; }
+  .mini-valor { font-size: 1.15rem; }
+  .semanas-faixa-x > span:nth-child(even) { visibility: hidden; }
+}

@@ -5,7 +5,12 @@ const cor = (z: string) => `var(--${z})`
 const corTexto = (z: string) => `var(--${z}-texto)`
 
 /** Tempo em cada zona de FC (minutos), com as faixas em bpm quando conhecidas. */
-export function BarraZonas({ zonas, faixas }: { zonas: Record<string, number>; faixas?: Record<string, string> | null }) {
+export function BarraZonas({ zonas, faixas, compacto = false }: {
+  zonas: Record<string, number>
+  faixas?: Record<string, string> | null
+  /** só a barra e os minutos de cada zona, em três colunas (cartão da visão geral) */
+  compacto?: boolean
+}) {
   const total = Object.values(zonas).reduce((a, b) => a + b, 0)
   if (!total) return <div className="vazio">Sem dados de FC.</div>
   const ordem = ['z0', 'z1', 'z2', 'z3', 'z4', 'z5'].filter((z) => z in zonas)
@@ -17,18 +22,29 @@ export function BarraZonas({ zonas, faixas }: { zonas: Record<string, number>; f
                style={{ width: `${(100 * zonas[z]) / total}%`, background: cor(z) }} />
         ))}
       </div>
-      <table>
-        <tbody>
+      {compacto ? (
+        <div className="zonas-compactas">
           {ordem.map((z) => (
-            <tr key={z}>
-              <td><span className="zona-chip" style={{ background: cor(z), color: corTexto(z) }}>{z.toUpperCase()}</span></td>
-              <td className="fraco pequeno">{faixas?.[z] ?? ''}</td>
-              <td className="num">{duracao(zonas[z])}</td>
-              <td className="num fraco">{Math.round((100 * zonas[z]) / total)}%</td>
-            </tr>
+            <span key={z}>
+              <span className="zona-chip" style={{ background: cor(z), color: corTexto(z) }}>{z.toUpperCase()}</span>
+              <b>{duracao(zonas[z])}</b>
+            </span>
           ))}
-        </tbody>
-      </table>
+        </div>
+      ) : (
+        <table>
+          <tbody>
+            {ordem.map((z) => (
+              <tr key={z}>
+                <td><span className="zona-chip" style={{ background: cor(z), color: corTexto(z) }}>{z.toUpperCase()}</span></td>
+                <td className="fraco pequeno">{faixas?.[z] ?? ''}</td>
+                <td className="num">{duracao(zonas[z])}</td>
+                <td className="num fraco">{Math.round((100 * zonas[z]) / total)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }

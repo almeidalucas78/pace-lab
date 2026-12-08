@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { usePerfil } from '../api/consultas'
 import type { Aderencia, LinhaAderencia, SessaoPlano } from '../api/tipos'
-import { dataCurta, duracao, esporte, TIPOS_SESSAO } from '../util/formato'
+import { dataCurta, duracao, esporte, numero, TIPOS_SESSAO } from '../util/formato'
 import { EtiquetaAlvo, EtiquetaStatus } from './Etiquetas'
 
 const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
@@ -42,14 +42,14 @@ export function passos(descricao: string | undefined): string[] {
 }
 
 /** Nome do tipo e, se disser algo a mais, o esporte (evita "Musculação Musculação"). */
-function titulo(s: SessaoPlano): string {
+export function titulo(s: SessaoPlano): string {
   const tipo = TIPOS_SESSAO[s.tipo] ?? s.tipo
   const esp = s.esporte !== 'rest' && s.esporte !== 'run' ? esporte(s.esporte) : ''
   return esp && esp.toLowerCase() !== tipo.toLowerCase() ? `${tipo} · ${esp}` : tipo
 }
 
-function metaPrincipal(s: SessaoPlano): string {
-  return [s.distancia_km ? `${s.distancia_km} km` : null, s.duracao_min ? duracao(s.duracao_min) : null]
+export function metaPrincipal(s: SessaoPlano): string {
+  return [s.distancia_km ? `${numero(s.distancia_km, s.distancia_km % 1 ? 1 : 0)} km` : null, s.duracao_min ? duracao(s.duracao_min) : null]
     .filter(Boolean).join(' · ')
 }
 

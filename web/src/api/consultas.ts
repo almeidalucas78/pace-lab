@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ErroApi, api } from './cliente'
 import type {
-  Aderencia, Amostra, CargaAtual, Conversa, ConversaResumo, DetalheTreino, DiaCarga, OpcoesChat, Perfil, Plano,
+  Aderencia, Amostra, CargaAtual, Conversa, ConversaResumo, DetalheTreino, DiaCarga, Indicadores, OpcoesChat, Perfil, Plano,
   ResumoTreino, Semana, SituacaoSync,
 } from './tipos'
 
@@ -22,6 +22,10 @@ export const useCargaAtual = () =>
 
 export const useSerieCarga = (dias = 90) =>
   useQuery({ queryKey: ['carga', 'serie', dias], queryFn: () => api<DiaCarga[]>(`/load?days=${dias}`) })
+
+// depende de treinos e do plano: fica sob 'treinos' e é invalidada também pelo chat junto com 'planos'
+export const useIndicadores = () =>
+  useQuery({ queryKey: ['treinos', 'indicadores'], queryFn: () => api<Indicadores>('/indicadores') })
 
 export const useSemanas = (n = 12, esporte = 'run') =>
   useQuery({ queryKey: ['semanas', n, esporte], queryFn: () => api<Semana[]>(`/weeks?n=${n}&sport=${esporte}`) })
