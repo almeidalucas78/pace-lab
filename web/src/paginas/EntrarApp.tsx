@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { lerServidor } from '../api/cliente'
 import { EVENTO_ERRO, iniciarLoginApp } from '../api/loginApp'
+import { TelaEntrada } from '../componentes/TelaEntrada'
 
 const primeiraMaiuscula = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 
@@ -34,12 +35,8 @@ export function EntrarApp() {
 
   const valido = /^https:\/\/[^/\s]+/.test(servidor.trim())
   return (
-    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 16 }}>
-      <form className="cartao pilha" style={{ width: 'min(420px, 100%)' }} onSubmit={entrar}>
-        <div className="linha" style={{ gap: 8 }}>
-          <img src="/favicon.svg" width={28} height={28} alt="" />
-          <h1 style={{ margin: 0 }}>Pace Lab</h1>
-        </div>
+    <TelaEntrada contexto="App Pace Lab" palavra="Entrar" aoEnviar={entrar}
+                 resumo="Corridas, carga e plano de treino, conversando com a IA.">
         <label className="rotulo">
           Endereço do servidor
           <input className="campo" type="url" inputMode="url" value={servidor} autoComplete="url"
@@ -51,7 +48,6 @@ export function EntrarApp() {
         </p>
         {erro && <div className="erro-caixa" role="alert">{erro}</div>}
         <button className="botao" disabled={!valido || abrindo}>{abrindo ? 'Abrindo...' : 'Entrar'}</button>
-      </form>
-    </div>
+    </TelaEntrada>
   )
 }

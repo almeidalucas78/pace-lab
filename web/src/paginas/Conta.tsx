@@ -4,6 +4,7 @@ import { api, ErroApi, lerSessao } from '../api/cliente'
 import { usePerfil } from '../api/consultas'
 import { sair } from '../api/sessao'
 import type { Perfil, RelatorioImportacao } from '../api/tipos'
+import { CabecalhoEstado } from '../componentes/CabecalhoEstado'
 import { Estado } from '../componentes/Estado'
 import { useDescreverPagina } from '../contexto'
 
@@ -18,17 +19,29 @@ export function Conta() {
   useDescreverPagina('o usuário está na página da conta (FC, fuso, importação do Strava, senha)')
   const usuario = lerSessao()
   return (
-    <div className="pilha" style={{ maxWidth: 680 }}>
-      <div>
-        <h1>Conta</h1>
-        <p className="subtitulo">
-          {usuario ? <>{usuario.nome ? `${usuario.nome} · ` : ''}{usuario.email}</> : 'Conectado.'}
-        </p>
+    <div className="pilha" style={{ gap: 20 }}>
+      <CabecalhoEstado contexto="Conta" palavra={usuario?.nome?.split(' ')[0] || 'Sua conta'}
+                       resumo={usuario?.email ?? 'Conectado.'} />
+      <div className="fila solta">
+        <div className="largo pilha" style={{ gap: 20 }}>
+          <Coracao />
+          <ImportarStrava />
+        </div>
+        <div className="estreito pilha" style={{ gap: 20 }}>
+          {usuario && <TrocarSenha temSenha={usuario.senha} />}
+          <Saida />
+        </div>
       </div>
-      <Coracao />
-      <ImportarStrava />
-      {usuario && <TrocarSenha temSenha={usuario.senha} />}
-      <Saida />
+    </div>
+  )
+}
+
+/** Topo dos cartões da conta, como nas outras telas: rótulo pequeno e uma frase. */
+function Cabeca({ rotulo, chamada }: { rotulo: string; chamada: string }) {
+  return (
+    <div className="pilha" style={{ gap: 4 }}>
+      <h2 className="rotulo-secao">{rotulo}</h2>
+      <span className="cartao-chamada">{chamada}</span>
     </div>
   )
 }
@@ -37,7 +50,8 @@ function Coracao() {
   const perfil = usePerfil()
   return (
     <section className="cartao pilha">
-      <h2>Frequência cardíaca e fuso</h2>
+      <Cabeca rotulo="Frequência cardíaca e fuso"
+              chamada={perfil.data?.fc_max ? `Zonas pela FC máxima de ${Math.round(perfil.data.fc_max)} bpm` : 'Zonas de FC'} />
       <Estado consulta={perfil}>{(p) => <FormCoracao perfil={p} />}</Estado>
     </section>
   )
@@ -144,13 +158,13 @@ function ImportarStrava() {
 
   return (
     <section className="cartao pilha">
-      <h2>Importar do Strava</h2>
+      <Cabeca rotulo="Importar do Strava" chamada="Todos os seus treinos de uma vez" />
       <p className="fraco" style={{ margin: 0 }}>
         No site do Strava, em <strong>Configurações &gt; Minha conta</strong>, peça o arquivo com todos os seus dados.
         O Strava manda um link por e-mail (pode levar algumas horas). Envie aqui o <code>.zip</code> baixado.
         Mandar de novo só atualiza: nada fica duplicado.
       </p>
-      <form className="linha" onSubmit={enviar}>
+      <form className="linha importar" onSubmit={enviar}>
         <input className="campo" type="file" accept=".zip,application/zip"
                onChange={(e) => { setArquivo(e.target.files?.[0] ?? null); setResultado(null); setErro(null) }} />
         <button className="botao" disabled={!arquivo || enviando}>{enviando ? 'Importando...' : 'Enviar'}</button>
@@ -195,10 +209,10 @@ function TrocarSenha({ temSenha }: { temSenha: boolean }) {
 
   return (
     <section className="cartao pilha">
-      <h2>{temSenha ? 'Trocar senha' : 'Criar senha'}</h2>
+      <Cabeca rotulo="Senha" chamada={temSenha ? 'Trocar senha' : 'Criar senha'} />
       {!temSenha && <p className="fraco" style={{ margin: 0 }}>Sua conta entra pelo Google. Uma senha deixa entrar também sem ele.</p>}
       <form className="pilha" onSubmit={salvar}>
-        <div className="grade-campos">
+        <div className="pilha">
           {temSenha && (
             <label className="rotulo">
               Senha atual
@@ -239,9 +253,9 @@ function Saida() {
   }
   return (
     <section className="cartao pilha">
-      <h2>Sair</h2>
+      <Cabeca rotulo="Sair" chamada="Encerrar a sessão" />
       <p className="fraco" style={{ margin: 0 }}>Sair apaga também os dados guardados neste aparelho.</p>
-      <div className="linha">
+      <div className="linha" style={{ flexWrap: 'wrap' }}>
         <button className="botao-sec" disabled={saindo} onClick={() => fazer(false)}>Sair deste aparelho</button>
         <button className="botao-sec" disabled={saindo} onClick={() => fazer(true)}>Sair de todos os aparelhos</button>
       </div>

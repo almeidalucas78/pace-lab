@@ -197,6 +197,7 @@ describe('páginas', { timeout: 30_000 }, () => {
   it('conta: e-mail, FC, fuso, importação, senha e sair', async () => {
     const txt = await renderizar('/conta')
     expect(txt).toContain('bia@exemplo.com')
+    expect(document.querySelector('h1')!.textContent).toBe('Bia')
     expect(txt).toContain('Frequência cardíaca e fuso')
     expect((document.querySelector('input[placeholder="estimada: 214"]'))).not.toBeNull()
     expect((document.querySelector('select') as HTMLSelectElement | null)?.value).toBe('America/Sao_Paulo')
@@ -227,19 +228,23 @@ describe('páginas', { timeout: 30_000 }, () => {
 
   it('login pedido pelo app: entra no navegador e confirma a volta ao app', async () => {
     sessionStorage.setItem('pace-lab.desafio-app', 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM')
-    logadoNoServidor = false
-    salvarSessao(null)
-    let txt = await renderizar('/')
-    expect(txt).toContain('para usar no app Pace Lab')
-    act(() => raiz?.unmount())
-    document.body.innerHTML = ''
-    logadoNoServidor = true
-    salvarSessao(USUARIO)
-    txt = await renderizar('/')
-    expect(txt).toContain('Conectar o app')
-    expect(txt).toContain('bia@exemplo.com')
-    expect(txt).not.toContain('Fitness')
-    sessionStorage.clear()
+    try {
+      logadoNoServidor = false
+      salvarSessao(null)
+      let txt = await renderizar('/')
+      expect(txt).toContain('Entre na sua conta para usar no app')
+      expect(document.querySelector('h1')!.textContent).toBe('Entrar')
+      act(() => raiz?.unmount())
+      document.body.innerHTML = ''
+      logadoNoServidor = true
+      salvarSessao(USUARIO)
+      txt = await renderizar('/')
+      expect(txt).toContain('Conectar o app')
+      expect(txt).toContain('bia@exemplo.com')
+      expect(txt).not.toContain('Fitness')
+    } finally {
+      sessionStorage.clear() // o pedido guardado mudaria as telas dos testes seguintes
+    }
   })
 
   it('treinos: uma linha por treino, com as colunas extras só no PC', async () => {

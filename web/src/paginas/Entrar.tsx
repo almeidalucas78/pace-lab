@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ErroApi } from '../api/cliente'
 import { entrouComo } from '../api/sessao'
 import type { Usuario } from '../api/tipos'
+import { TelaEntrada } from '../componentes/TelaEntrada'
 
 const SENHA_MINIMA = 8 // a mesma do servidor (auth/senhas.py)
 
@@ -86,14 +87,10 @@ export function Entrar({ paraApp = false }: { paraApp?: boolean }) {
   }
 
   return (
-    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 16 }}>
-      <form className="cartao pilha" style={{ width: 'min(420px, 100%)' }} onSubmit={enviar}>
-        <div className="linha" style={{ gap: 8 }}>
-          <img src="/favicon.svg" width={28} height={28} alt="" />
-          <h1 style={{ margin: 0 }}>Pace Lab</h1>
-        </div>
-        <p className="fraco" style={{ margin: 0 }}>
-          {criando ? 'Criar conta' : 'Entre na sua conta'}{paraApp && ' para usar no app Pace Lab'}
+    <TelaEntrada contexto={paraApp ? 'Para o app do celular' : 'Seu laboratório de corrida'} palavra={criando ? 'Criar conta' : 'Entrar'}
+                 resumo="Corridas, carga e plano de treino, conversando com a IA." aoEnviar={enviar}>
+        <p className="cartao-chamada" style={{ margin: 0 }}>
+          {criando ? 'Sua conta nova' : 'Entre na sua conta'}{paraApp && ' para usar no app'}
         </p>
 
         {opcoes.data?.google && (
@@ -141,8 +138,7 @@ export function Entrar({ paraApp = false }: { paraApp?: boolean }) {
         {criando && <p className="fraco pequeno" style={{ margin: 0 }}>
           Por enquanto o cadastro é só para convidados.
         </p>}
-      </form>
-    </div>
+    </TelaEntrada>
   )
 }
 

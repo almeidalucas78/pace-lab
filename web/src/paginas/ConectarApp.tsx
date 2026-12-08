@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, ErroApi, lerSessao } from '../api/cliente'
+import { TelaEntrada } from '../componentes/TelaEntrada'
 
 const CHAVE = 'pace-lab.desafio-app'
 const DESAFIO = /^[A-Za-z0-9_-]{43}$/
@@ -70,9 +71,7 @@ export function ConectarApp({ desafio, aoTerminar }: { desafio: string; aoTermin
   }
 
   return (
-    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 16 }}>
-      <div className="cartao pilha" style={{ width: 'min(420px, 100%)' }}>
-        <h1 style={{ margin: 0 }}>Conectar o app</h1>
+    <TelaEntrada contexto="App Pace Lab" palavra="Conectar" resumo="Leve a sua conta para o app deste celular.">
         {link ? (
           <>
             <p style={{ margin: 0 }}>Voltando para o app Pace Lab...</p>
@@ -98,7 +97,6 @@ export function ConectarApp({ desafio, aoTerminar }: { desafio: string; aoTermin
             </div>
           </>
         )}
-      </div>
-    </div>
+    </TelaEntrada>
   )
 }

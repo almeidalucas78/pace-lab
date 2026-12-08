@@ -522,3 +522,28 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .parcial-trilho { flex: 1; max-width: 220px; height: 10px; }
 .parcial-barra { display: block; height: 10px; border-radius: 5px; background: var(--barra); }
 .parcial-barra.rapido { background: var(--feito); }
+
+/* conta, conectar e telas de entrar (fase 10) */
+.rotulo-secao { font-family: inherit; font-size: 0.82rem; font-weight: 400; color: var(--texto-2); margin: 0; }
+.importar { flex-wrap: wrap; }
+.importar .campo { flex: 1 1 240px; min-width: 0; color: var(--texto); }
+input[type=file].campo::file-selector-button {
+  margin-right: 12px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--superficie-2); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer;
+}
+.passos { list-style: none; counter-reset: passo; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.passos li { counter-increment: passo; display: flex; gap: 12px; align-items: baseline; }
+.passos li::before { content: counter(passo); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--superficie-2); font-weight: 600; font-size: 0.85rem; }
+.endereco { overflow-wrap: anywhere; font-weight: 600; }
+.tela-entrada { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 64px; align-items: center; max-width: 1080px; margin: 0 auto; padding: 32px; box-sizing: border-box; }
+.entrada-marca { display: flex; flex-direction: column; gap: 32px; }
+.entrada-marca .marca { padding: 0; }
+.entrada-marca .estado { margin: 0; }
+.entrada-barras { display: flex; align-items: flex-end; gap: 12px; height: 120px; }
+.entrada-barras .semana-barra { width: 24px; }
+.entrada-cartao { width: 100%; box-sizing: border-box; }
+@media (max-width: 720px) {
+  .tela-entrada { grid-template-columns: 1fr; gap: 24px; padding: 24px 16px; align-content: start; }
+  .entrada-marca { gap: 20px; }
+  .entrada-barras { display: none; }
+}
+.fila.solta > * > .cartao { flex: none; }
