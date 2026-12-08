@@ -2,9 +2,29 @@
 
 [![CI](https://github.com/almeidalucas78/pace-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/almeidalucas78/pace-lab/actions/workflows/ci.yml)
 
-Painel pessoal de corrida. Importa o histórico do Strava, recebe os treinos novos do app Android (Samsung Health, com GPS), calcula métricas, mostra tudo num painel web com gráficos e mapa, e conversa com você sobre os treinos (Claude ou Gemini, no painel, no terminal ou via MCP).
+Painel pessoal de corrida. Importa o histórico do Strava, recebe os treinos novos do app Android (Samsung Health, com GPS), calcula métricas, mostra tudo num painel web com gráficos e mapa, e conversa com você sobre os treinos e monta planos (Gemini no servidor; Claude no PC, no terminal ou via MCP).
 
-## Instalar no Windows
+Desde a fase 9 ele mora num servidor da Oracle, ligado 24 h, com Postgres, login (senha ou Google) e endereço público pelo Tailscale Funnel. O PC fica para desenvolvimento.
+
+## Usar
+
+Abra o endereço do servidor (`https://<servidor>.<rede>.ts.net`) em qualquer navegador e entre com a sua conta. No celular, instale como app pelo Chrome ou use o app Android, que também envia os treinos do Samsung Health: [docs/celular.md](docs/celular.md). Servidor (criar, acessar, backup, deploy, publicar o app): [docs/servidor.md](docs/servidor.md).
+
+- **Visão geral:** fitness, fadiga e forma; gráfico de 90 dias; volume semanal; última corrida; semana do plano.
+- **Treinos:** lista por esporte e, em cada treino, mapa, gráficos de FC, ritmo e altitude, parciais, zonas e sensações.
+- **Plano:** objetivo e como o plano funciona; semanas com a situação de cada sessão (feita, perdida, no alvo); tocando numa sessão, para que serve, como fazer e as metas com a zona em bpm.
+- **Treinador (chat):** abre ao lado de qualquer página. Se você estiver num treino ou no plano, a IA já sabe do que se trata.
+- **Conta:** FC máxima, FC de repouso, fuso, troca de senha, sair, sair de todos os aparelhos e importação do export do Strava.
+
+O mapa usa as imagens do OpenStreetMap: o navegador baixa as imagens da região exibida, mas o traçado do GPS não sai do Pace Lab.
+
+Contas novas: o cadastro é fechado (só os e-mails de `CADASTRO_EMAILS` no `.env` do servidor) ou pelo comando `treino criar-usuario`. O chat fica liberado só para o dono (a primeira conta) e para os e-mails de `CHAT_EMAILS`.
+
+## Desenvolvimento no PC
+
+Para mexer no código ou rodar uma cópia local (o uso normal é pelo servidor).
+
+### Instalar no Windows
 
 Pré-requisito: Python 3.11 ou mais novo ([python.org](https://www.python.org/downloads/), marque "Add python.exe to PATH").
 
@@ -32,38 +52,23 @@ npm install
 npm run build
 ```
 
-## Usar no dia a dia
+### Rodar no PC
 
-Dois cliques em `scripts\iniciar-treino.bat`. Ele sobe o serviço e abre o painel em http://127.0.0.1:8000. Na primeira vez, entre com o e-mail e a senha da conta criada por `treino criar-usuario` (o login fica num cookie seguro do navegador; ou **Entrar com Google**, quando configurado). Em **Conta** ficam FC máxima, FC de repouso, fuso, troca de senha e sair. Feche a janela do serviço para parar.
+`scripts\iniciar-treino.bat` (ou `treino servico`) sobe uma cópia local em http://127.0.0.1:8000, com o banco do PC (`data/treino.db`). É só para desenvolvimento: desde a mudança para o servidor esse banco não recebe mais treinos.
 
-- **Visão geral:** fitness, fadiga e forma; gráfico de 90 dias; volume semanal; última corrida; semana do plano.
-- **Treinos:** lista por esporte e, em cada treino, mapa, gráficos de FC, ritmo e altitude, parciais, zonas e sensações.
-- **Plano:** sessões por semana com a situação de cada uma (feita, perdida, no alvo) e histórico de planos.
-- **Treinador (chat):** abre ao lado de qualquer página. Se você estiver num treino ou no plano, a IA já sabe do que se trata.
-
-O mapa usa as imagens do OpenStreetMap: o traçado do GPS não sai do PC, mas o navegador baixa as imagens da região exibida.
-
-### No celular
-
-Com o Tailscale (grátis), o painel abre no celular de qualquer lugar, enquanto o PC estiver ligado, e pode ser instalado como app. O passo a passo está em [docs/celular.md](docs/celular.md): instalar o Tailscale no PC e no celular, ativar o HTTPS, rodar `tailscale serve --bg 8000`, preencher `PAINEL_URL_CELULAR` no `.env` e ler o QR code da página **Conectar celular**.
-
-No celular a navegação fica numa barra embaixo (Visão geral, Treinos, Plano, Chat). Os dados já vistos ficam guardados no aparelho por até 30 dias: com o PC desligado, o app mostra o que tinha com o aviso "PC fora do ar". **Sair** apaga tudo do aparelho.
-
-### Mexer no painel (desenvolvimento)
+### Mexer no painel
 
 Dois terminais: `.\.venv\Scripts\treino.exe api` e, na pasta `web`, `npm run dev`. Abra http://localhost:5173: o painel recarrega a cada alteração e repassa `/api` para o backend. Testes do front: `npm test`; o `npm run build` também confere os tipos.
 
 ## Importar o histórico do Strava
 
-Pelo painel: **Conta > Importar do Strava**, escolha o `.zip` do export e toque em **Enviar**. Ou pelo PC, apontando para o `.zip` direto, sem descompactar:
+Pelo painel: **Conta > Importar do Strava**, escolha o `.zip` do export e toque em **Enviar** (até 1 GB). Pode enviar de novo quando quiser: atualiza o que já existe, sem duplicar.
 
-```powershell
-treino importar-strava "C:\Users\voce\Downloads\export_12345.zip"
-```
-
-Pode rodar de novo quando quiser: atualiza o que já existe, sem duplicar.
+Na cópia local do PC também dá pelo comando, apontando para o `.zip` sem descompactar: `treino importar-strava "C:\Users\voce\Downloads\export_12345.zip"`.
 
 ## Comandos
+
+Valem no PC (banco local) e no servidor, dentro do contêiner: `cd /opt/pacelab && docker compose exec api treino <comando>`.
 
 | Comando | O que faz |
 |---|---|
@@ -72,8 +77,12 @@ Pode rodar de novo quando quiser: atualiza o que já existe, sem duplicar.
 | `treino atividade 356` | Detalhe de um treino: parciais por km, zonas de FC, qualidade dos dados |
 | `treino fc` | FC máxima usada nos cálculos e se é configurada ou estimada |
 | `treino recalcular` | Refaz zonas, carga e duplicatas (rode após mudar o `.env`) |
-| `treino servico` | Sobe o painel e a API para o app do celular (é o que o `iniciar-treino.bat` roda) |
+| `treino servico` | Sobe o painel e a API (no servidor, é o que o contêiner roda; no PC, só para desenvolvimento) |
 | `treino api` | Igual ao `servico` |
+| `treino criar-usuario seu@email` | Cria uma conta (pede a senha; `--sem-senha` para entrar só com o Google) |
+| `treino ajustar-conta --fc-max N` | FC máxima, FC de repouso e fuso da conta do dono |
+| `treino derrubar-sessoes seu@email` | Tira o acesso de todos os aparelhos da conta (`--nova-senha` define outra senha) |
+| `treino copiar-banco <cópia.db>` | Copia o banco do PC para o banco configurado, conferindo tudo (usado na mudança para o servidor) |
 | `treino publicar-app` | Publica o APK compilado; o app no celular oferece a atualização |
 | `treino reprocessar-app` | Refaz parciais, mapa e zonas dos treinos do app com o conversor atual |
 | `treino status-sync` | Última vez que o app enviou treinos e último erro |
@@ -83,7 +92,7 @@ Pode rodar de novo quando quiser: atualiza o que já existe, sem duplicar.
 
 ## Treinos novos pelo app Android (Samsung Health)
 
-O app **Pace Lab** no celular lê os treinos do Samsung Health (com GPS, FC, velocidade e cadência) e os envia ao PC pelo Tailscale: ao abrir o app, ao voltar para ele e no botão **Sincronizar**. O PC precisa estar ligado com o `iniciar-treino.bat` aberto; se não estiver, o app tenta de novo na próxima vez, sem perder nada. Treino novo gera notificação do Windows. Instalação, modo desenvolvedor do Samsung Health e atualização do app: `docs/celular.md`.
+O app **Pace Lab** no celular lê os treinos do Samsung Health (com GPS, FC, velocidade e cadência) e os envia ao servidor: ao abrir o app, ao voltar para ele e no botão **Sincronizar**. Sem internet, tenta de novo na próxima vez, sem perder nada. Instalação, modo desenvolvedor do Samsung Health e atualização do app: `docs/celular.md`.
 
 - O mesmo treino no Strava e no Samsung Health (mesmo esporte, até 10 min de diferença): **vale o do Strava**; o outro fica marcado como duplicata.
 - Esteira e musculação não têm GPS: a distância sai da velocidade do relógio e o treino não tem mapa.
@@ -92,6 +101,7 @@ O app **Pace Lab** no celular lê os treinos do Samsung Health (com GPS, FC, vel
 
 O chat usa ferramentas que consultam o banco e devolvem fichas resumidas: último treino, detalhe de um treino, lista, resumo por semana, carga atual, perfil (FC máxima e zonas), sensações, status da sincronização e planos de treino (salvar, consultar, ajustar, aderência). A IA interpreta e propõe; os números vêm sempre do Python.
 
+- **No servidor, só o Gemini** (`IA_PROVEDORES=gemini`), com a chave do dono. O Claude usa a assinatura do Claude Code e por isso só roda no PC (`treino chat`, MCP e a cópia local do painel), lendo o **banco do PC**, que não recebe mais treinos desde a mudança para o servidor. Fazer o PC conversar com o servidor fica para a fase 10 (desktop).
 - Terminal: `treino chat`. Painel: botão "Treinador (chat)". API: `POST /api/chat` com `{"mensagem": "...", "conversa_id": null, "provedor": "claude", "contexto": null}`; conversas em `GET /api/chat/conversas`.
 - **Claude** (`IA_PROVEDOR=claude`): usa o Claude Code embutido no pacote `claude-agent-sdk`. Sem `ANTHROPIC_API_KEY` no ambiente, ele usa o login do Claude Code que já existe neste PC e consome os limites da sua assinatura. O modelo fica em `CLAUDE_MODELO`. O Claude do chat não tem acesso a arquivos nem a comandos: só às ferramentas de treino.
 - **Gemini** (`IA_PROVEDOR=gemini`): se o modelo principal (`GEMINI_MODELO`) estiver sobrecarregado, a resposta usa `GEMINI_MODELO_RESERVA`. Precisa de `GEMINI_API_KEY` (chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey)). No plano gratuito, o Google pode usar as requisições para melhorar os produtos; os limites aparecem no painel do AI Studio.
@@ -103,13 +113,14 @@ O chat usa ferramentas que consultam o banco e devolvem fichas resumidas: últim
 Peça no chat, por exemplo: "Quero correr 10 km em 50 min em dezembro, posso treinar segunda, quarta e sábado". O treinador pergunta o que faltar, mostra o plano dia a dia e **só salva depois que você confirmar**. Cada sessão pode ter metas opcionais (distância, duração, faixa de ritmo, zona de FC, esforço).
 
 - "Como estou indo no plano?": a IA consulta a aderência. Cada sessão aparece como feita, feita em dia vizinho, perdida, futura ou cancelada, comparada com as metas; treinos fora do plano aparecem como extras.
-- Ajustes pequenos ("passa o longão para domingo") editam a sessão; mudanças grandes criam um plano novo, e o anterior fica no histórico.
+- Ajustes pequenos ("passa o longão para domingo", "troca os tiros de 8 min por 1,6 km") editam a sessão; mudanças grandes criam um plano novo, e o anterior fica no histórico. Antes de gravar, a IA mostra o que vai mudar e espera o seu sim.
+- Para um plano sem explicações: "complete as notas do plano e de cada sessão".
 - No terminal: `treino plano`. No painel: página Plano. Na API: `GET /api/planos`, `GET /api/planos/ativo`, `GET /api/planos/{id}`, `GET /api/planos/{id}/aderencia`.
 - Treinos que chegam depois (celular ou novo export do Strava) entram na aderência sozinhos.
 
 ## Ferramentas via MCP (Claude Desktop, Claude Code, agy)
 
-As mesmas ferramentas do chat, para usar fora do painel. Troque o caminho pelo da sua pasta.
+As mesmas ferramentas do chat, para usar fora do painel. Por enquanto o MCP roda no PC e lê o banco do PC (veja o chat acima). Troque o caminho pelo da sua pasta.
 
 **Claude Code:**
 
@@ -135,7 +146,7 @@ O `.env` e o banco são encontrados pela pasta do projeto, então não importa d
 ## Como os dados são tratados
 
 - **Totais vêm do Strava.** Distância, tempo em movimento e FC média são os do resumo oficial. Os arquivos de cada treino complementam com parciais, zonas e gráficos.
-- **Horários:** o export vem em UTC; o sistema guarda em UTC e mostra no fuso do `.env`.
+- **Horários:** o export vem em UTC; o sistema guarda em UTC e mostra no fuso da conta.
 - **Cadência:** o Strava exporta a de corrida por perna; aqui ela aparece em passos por minuto totais.
 - **FC:** leituras fora de 30 a 230 bpm e picos isolados são descartados (o valor original fica guardado). Quando a FC parece "colada" na cadência, o treino é marcado como `suspeita_cadencia`, sem apagar nada.
 - **FC máxima:** sem valor na conta (`treino ajustar-conta --fc-max N`), o sistema estima pelo maior valor sustentado por 30 s nos seus treinos. É só uma estimativa: zonas e carga dependem dela.
@@ -149,23 +160,29 @@ O `.env` e o banco são encontrados pela pasta do projeto, então não importa d
 server/              backend Python (pyproject.toml, alembic.ini)
   treino/
     config.py        configurações (.env na raiz do repositório)
-    db/              modelos e conexão (SQLite hoje, Postgres trocando DATABASE_URL)
+    db/              modelos e conexão (Postgres no servidor, SQLite no PC, pelo DATABASE_URL)
     migrations/      migrações do Alembic (gerar nova: `alembic -c server/alembic.ini revision --autogenerate -m "..."`)
     ingest/          leitura de GPX, TCX, FIT, JSON, do activities.csv e dos treinos enviados pelo app Android
     core/            cálculos puros: parciais, limpeza de FC, zonas, carga
     services.py      regras e consultas usadas pela CLI, pela API, pelo MCP e pelo chat
     ia/              ferramentas da IA (registro único), servidor MCP, provedores Claude e Gemini, chat
     notify.py        notificações do Windows (só log em servidor)
-    api/             FastAPI com login (rotas em /api, contas em /api/auth) e o painel compilado na raiz
+    auth/            contas, senhas (Argon2id), sessões, login com Google, limite de tentativas
+    conta.py         a conta (usuário, FC, fuso) que filtra todo dado
+    api/             FastAPI com login (rotas em /api, contas em /api/auth), proteções e o painel compilado na raiz
     cli.py           comandos `treino ...`
   tests/             testes com dados sintéticos (`pytest -q server`)
 web/                 painel React + TypeScript + Vite (só fala com a API)
   src/api/           cliente (cookie de login e renovação), sessão, tipos das respostas, consultas
-  src/paginas/       Visão geral, Treinos, Treino, Plano
+  src/paginas/       Visão geral, Treinos, Treino, Plano, Conta, Entrar
   src/componentes/   gráficos, mapa, semanas do plano, chat lateral
 android/             app Android (Capacitor) com o plugin do Samsung Health
-scripts/             iniciar-treino.bat
-data/                banco, APK publicado e sessões do chat (fora do git)
+scripts/             iniciar-treino.bat (cópia local para desenvolvimento) e checagens do projeto
+infra/oracle/        criar o servidor na Oracle (cloud-init, criar-servidor.sh, criar-backup.sh)
+infra/servidor/      compose.yaml (API + Postgres), deploy.sh, backup.sh, conferir.py
+infra/teste/         Postgres para rodar os testes no PC
+Dockerfile           imagem do servidor (painel + API)
+data/                banco local, APK publicado e sessões do chat (fora do git)
 ```
 
 ## Documentação do projeto
@@ -174,7 +191,9 @@ data/                banco, APK publicado e sessões do chat (fora do git)
 - [CONTRIBUTING.md](CONTRIBUTING.md): montar o ambiente e rodar as checagens
 - [docs/processo.md](docs/processo.md): fluxo de trabalho (fases, issues, pull requests)
 - [docs/ROADMAP.md](docs/ROADMAP.md): fases, status e pendências
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): camadas, fluxos de dados, tabelas e como escalar
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): onde cada parte roda, camadas, fluxos de dados, tabelas e como escalar
+- [docs/servidor.md](docs/servidor.md) e [docs/celular.md](docs/celular.md): servidor e celular
+- [docs/seguranca.md](docs/seguranca.md): o que protegemos e como, com os runbooks
 - [docs/decisions/](docs/decisions/README.md): decisões e por que foram tomadas
 - [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
 - [SECURITY.md](SECURITY.md): como relatar um problema de segurança

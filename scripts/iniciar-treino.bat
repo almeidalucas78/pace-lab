@@ -1,5 +1,6 @@
 @echo off
-rem Abre o servico do Treino (painel + API para o app do celular). Feche a janela para parar.
+rem So para desenvolvimento: sobe uma copia local do Pace Lab (painel + API) com o banco do PC.
+rem O uso normal e pelo servidor (docs/servidor.md). Feche a janela para parar.
 cd /d "%~dp0.."
 title Treino
 if exist "web\dist\index.html" (

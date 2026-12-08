@@ -73,13 +73,13 @@ server/          backend Python (pyproject.toml, alembic.ini)
     services.py    única camada de regras e consultas; toda função de dados recebe a Conta e filtra por ela
     auth/          contas, senhas (Argon2id), sessões com tokens opacos, login com Google, limite de tentativas
     ia/            ferramentas (registro único), MCP, provedores Claude e Gemini, chat
-    api/           FastAPI: rotas em /api (login em /api/auth), painel compilado (web/dist) na raiz
+    api/           FastAPI: rotas em /api (login em /api/auth), protecao.py (cabeçalhos e limites), painel na raiz
     notify.py      notificação do Windows
     cli.py         comandos `treino ...`
   tests/         pytest com dados sintéticos
 web/             painel React + TypeScript + Vite (só fala com a API); capacitor.config.ts
 android/         app Android (Capacitor) com o plugin do Samsung Health
-scripts/         iniciar-treino.bat (sobe o serviço e abre o painel)
+scripts/         iniciar-treino.bat (cópia local para desenvolvimento) e checagens do projeto
 infra/oracle/    servidor na Oracle: cloud-init e criar-servidor.sh (guia em docs/servidor.md)
 infra/servidor/  compose.yaml do servidor (API + Postgres) e conferir.py (checagem depois de subir); Dockerfile na raiz
 infra/teste/     Postgres para rodar os testes no PC (docker compose; como usar em CONTRIBUTING.md)
@@ -104,7 +104,7 @@ cd server; ..\.venv\Scripts\mypy.exe; cd ..         # tipos (rigoroso em core/)
 .\.venv\Scripts\treino.exe criar-usuario seu@email   # conta nova (pede a senha)
 .\.venv\Scripts\treino.exe ajustar-conta --fc-max N   # FC máxima, FC de repouso e fuso da conta
 .\.venv\Scripts\treino.exe importar-strava "D:\dados\strava\export_<número>.zip"
-.\.venv\Scripts\treino.exe servico      # painel + API para o app (scripts/iniciar-treino.bat)
+.\.venv\Scripts\treino.exe servico      # cópia local do painel + API, só desenvolvimento (o uso normal é o servidor)
 .\.venv\Scripts\treino.exe publicar-app   # publica o APK compilado para o app se atualizar
 .\.venv\Scripts\treino.exe chat         # --provedor gemini, --conversa N
 .\.venv\Scripts\treino.exe mcp          # --http para 127.0.0.1:8001/mcp

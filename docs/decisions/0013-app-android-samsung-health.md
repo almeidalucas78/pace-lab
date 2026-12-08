@@ -24,3 +24,6 @@ O usuário quer treinos entrando sozinhos, com GPS, e um app só no celular. Ver
 - Dependência do modo desenvolvedor do Samsung Health, que a Samsung descreve como recurso de teste e pode mudar; plano B: Health Connect sem GPS, ou o export do Samsung Health ("Baixar dados pessoais").
 - Para outras pessoas: parceria com a Samsung (código de acesso) ou Health Connect; ver "Direção futura" no ROADMAP.
 - Primeira instalação pelo cabo USB (depuração USB); o id do app (`app.pacelab`) fica fixo, porque é ele que a Samsung e a Play Store usam.
+
+## Nota de 07/12/2026 (fase 9)
+O app envia os treinos e baixa as atualizações do servidor, com login (ADR 0015). O APK continua compilado no PC (o SDK da Samsung não vai para o repositório) e é publicado no servidor com `treino publicar-app` dentro do contêiner (`docs/servidor.md`); build no CI fica na #18.

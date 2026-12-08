@@ -144,6 +144,19 @@ Criar uma tag `vX.Y.Z` monta a imagem, publica e faz o deploy pelo `infra/servid
      ```
    - Conferir do PC: `ssh -i ~/.pacelab/deploy-ci ubuntu@<servidor> <versão no ar>` responde "já está no ar"; qualquer outro comando, "versão inválida".
 
+## Publicar o app Android
+O APK é compilado no PC (o SDK da Samsung fica só lá) e publicado no servidor; o app oferece a atualização ao abrir.
+1. No PC: `cd web; npm run build; npx cap sync android`; em `android/`, `./gradlew.bat assembleDebug` (com `ANDROID_HOME` apontando para o Android SDK). Depois do `cap sync`, desfaça só a troca de fim de linha em `android/app/capacitor.build.gradle` e `android/capacitor.settings.gradle` (`git checkout` dos dois).
+2. Mandar para o servidor o APK e o `output-metadata.json` (pasta `android/app/build/outputs/apk/debug/`): `scp` para `/opt/pacelab/build/` e `chmod 644` nos dois.
+3. No servidor:
+   ```sh
+   cd /opt/pacelab
+   docker compose cp build api:/app/data/build
+   docker compose exec -T api treino publicar-app /app/data/build
+   docker compose exec -T -u 0 api rm -rf /app/data/build; rm -rf build
+   ```
+   O comando recusa versão menor que a publicada e APK de outro app. O APK publicado fica no volume `dados` (`/app/data/app`), entre deploys.
+
 ## Manutenção
 - Atualizações de segurança: automáticas, todo dia; reinício às 4h quando o pacote pedir.
 - Ver o que foi atualizado: `less /var/log/unattended-upgrades/unattended-upgrades.log`.
