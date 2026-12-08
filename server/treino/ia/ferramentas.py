@@ -163,7 +163,10 @@ def listar_treinos(
     return [{k: r[k] for k in keys if r[k] is not None} for r in rows]
 
 
-@ferramenta("Volume por semana (segunda a domingo): treinos, km, tempo, ritmo médio, maior treino e carga.")
+@ferramenta(
+    "Volume por semana (segunda a domingo): treinos, km, tempo, ritmo médio, maior treino, carga e a faixa de "
+    "cada semana (proporção contra a média das 4 semanas anteriores)."
+)
 def resumo_semanas(
     semanas: Annotated[int, Field(ge=1, le=52, description="quantas semanas, contando a atual")] = 8,
     esporte: Esporte = "run",
@@ -179,6 +182,17 @@ def resumo_semanas(
 def carga_atual() -> dict:
     with session_scope() as s:
         return services.current_load(s, atual(s))
+
+
+@ferramenta(
+    "Estado de hoje, com os mesmos nomes que o painel mostra: estado da forma (Sobrecarga, Treinando forte, "
+    "Equilibrado, Descansado, Destreinando), faixa da semana em km (feito mais o que falta do plano, contra "
+    "0,80 a 1,30 vezes a média das 4 semanas anteriores) e faixa da carga dos últimos 7 dias. Use antes de "
+    "propor mais volume ou de avaliar se a semana está pesada."
+)
+def faixa_da_semana() -> dict:
+    with session_scope() as s:
+        return services.indicadores(s, atual(s))
 
 
 @ferramenta(
