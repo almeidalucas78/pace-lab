@@ -100,6 +100,12 @@ export interface Perfil {
 }
 
 /** GET /api/auth/eu (`contas.usuario_dict`). */
+/** GET /api/sync/status: última sincronização de cada fonte do app Android */
+export interface SituacaoSync {
+  fontes: { fonte: string; ultimo_sucesso: string | null; ultima_tentativa: string | null; ultimo_erro: string | null }[]
+  aviso: string | null
+}
+
 export interface Usuario {
   id: number
   email: string

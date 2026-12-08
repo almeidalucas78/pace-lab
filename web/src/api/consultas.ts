@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ErroApi, api } from './cliente'
 import type {
   Aderencia, Amostra, CargaAtual, Conversa, ConversaResumo, DetalheTreino, DiaCarga, OpcoesChat, Perfil, Plano,
-  ResumoTreino, Semana,
+  ResumoTreino, Semana, SituacaoSync,
 } from './tipos'
 
 /** 404 em "plano ativo" quer dizer "não há plano", não erro. */
@@ -25,6 +25,10 @@ export const useSerieCarga = (dias = 90) =>
 
 export const useSemanas = (n = 12, esporte = 'run') =>
   useQuery({ queryKey: ['semanas', n, esporte], queryFn: () => api<Semana[]>(`/weeks?n=${n}&sport=${esporte}`) })
+
+// fica sob 'treinos' para ser atualizada junto quando chegam treinos novos
+export const useSituacaoSync = () =>
+  useQuery({ queryKey: ['treinos', 'sync'], queryFn: () => api<SituacaoSync>('/sync/status') })
 
 export const usePerfil = () => useQuery({ queryKey: ['perfil'], queryFn: () => api<Perfil>('/perfil') })
 
