@@ -1,7 +1,7 @@
 # Fase 9: Pace Lab na nuvem com contas (Oracle, Postgres e login com Google)
 
-- Status: em andamento (desde 16/11/2026)
-- Planejada em: 2026-11-11 · Concluída em: -
+- Status: concluída
+- Planejada em: 2026-11-11 · Concluída em: 2026-12-07
 
 ## Objetivo
 O Pace Lab passa a morar num servidor da Oracle, ligado 24 h, sem custo. O usuário entra com a conta Google (ou e-mail e senha) no painel web e no app Android; o celular envia os treinos direto para o servidor, com o PC desligado; todos os dados atuais aparecem na conta dele. O sistema já nasce com cada pessoa vendo só os próprios dados, pronto para outras pessoas no futuro. O `.bat` deixa de ser necessário.
@@ -62,10 +62,32 @@ Cada etapa é uma issue da milestone "Fase 9" (número entre parênteses). Ordem
    - 07/12/2026: README e `docs/celular.md` reescritos para o uso pelo servidor; ARCHITECTURE com o diagrama de onde cada parte roda, login, proteções e a tabela de como escalar; `docs/servidor.md` com a publicação do APK; notas nos ADRs 0009, 0011, 0012 e 0013; `iniciar-treino.bat` e `treino servico` marcados como desenvolvimento; AGENTS.md atualizado.
 
 ## Critério de pronto
-- [ ] `pytest` (SQLite e Postgres), `npm run build` e `npm test` passando; testes novos: cadastro, login por senha, login com Google (com o Google simulado), renovação e revogação de token, isolamento entre dois usuários em todas as rotas e ferramentas, migração com um banco sintético.
-- [ ] Teste manual: com o **PC desligado**, fazer um treino curto, abrir o Pace Lab no celular (logado com a conta Google) e ver o treino no painel web pelo celular; no PC, entrar com a conta Google pelo navegador e ver o histórico completo, com os mesmos totais de antes da migração.
-- [ ] Teste manual de segurança: uma segunda conta de teste não vê nada da primeira; sem login, a API recusa tudo; a restauração do backup funciona num banco vazio.
-- [ ] Checklist da fase 9 em `docs/seguranca.md` (OWASP ASVS 5.0, nível 1) conferido item a item.
-- [ ] Docs atualizadas.
+- [x] `pytest` (SQLite e Postgres), `npm run build` e `npm test` passando; testes novos: cadastro, login por senha, login com Google (com o Google simulado), renovação e revogação de token, isolamento entre dois usuários em todas as rotas e ferramentas, migração com um banco sintético.
+- [x] Teste manual: com o **PC desligado**, fazer um treino curto, abrir o Pace Lab no celular (logado com a conta Google) e ver o treino no painel web pelo celular; no PC, entrar com a conta Google pelo navegador e ver o histórico completo, com os mesmos totais de antes da migração.
+- [x] Teste manual de segurança: uma segunda conta de teste não vê nada da primeira; sem login, a API recusa tudo; a restauração do backup funciona num banco vazio.
+- [x] Checklist da fase 9 em `docs/seguranca.md` (OWASP ASVS 5.0, nível 1) conferido item a item.
+- [x] Docs atualizadas.
 
 ## Resultado (preenchido no fechamento)
+
+Concluída em 07/12/2026 (versão 0.9.0). O Pace Lab mora no servidor da Oracle (A1, Ubuntu 26.04 ARM, 24 h, custo zero), com Postgres, contas e o endereço público pelo Tailscale Funnel; o PC virou só ambiente de desenvolvimento.
+
+**O que entrou:** contas com senha (Argon2id) e Google, sessões com rotação, cadastro fechado (ADR 0017); dados separados por conta (ADR 0018); Postgres com os testes rodando também nele; cópia do banco do PC conferida linha a linha (`treino copiar-banco`); backup diário criptografado no Object Storage, com restauração testada (ADR 0019); painel e app Android com login (o app entra pelo navegador e volta por `pacelab://`, tokens no Keystore); chat no servidor com o Gemini, só para o dono; deploy automático numa tag, entrando pelo Tailscale, com backup antes e volta automática (ADR 0020); reforço de segurança antes do endereço público (fim do `API_TOKEN`, CSP e HSTS, limites de tamanho, registro de eventos de conta, defesas contra prompt injection no chat); plano de treino mais claro (objetivo, lógica, detalhe de cada sessão).
+
+**Critério de pronto, como foi conferido:**
+- Testes: 107 no Python (SQLite no PC; SQLite e Postgres no CI), 61 no painel; cadastro, senha, Google simulado, renovação e reuso de token, isolamento entre contas em rotas e ferramentas, cópia do banco com dados sintéticos.
+- Manual: o app no celular entrou no servidor e sincronizou os 426 treinos, inclusive uma musculação do mesmo dia; no PC, login com Google no endereço do servidor mostrou o histórico; no celular, pelo 5G com o Tailscale desligado (sem como alcançar o PC), painel e login funcionaram. Os totais foram conferidos na cópia do banco (contagens, km por ano e esporte, carga).
+- Segurança: sem login a API recusa (401, conferido pelo endereço público); o token fixo antigo é recusado; envio grande é recusado (413); a restauração do backup funcionou num banco temporário (02/12/2026). Uma segunda conta não vê nada da primeira: provado pelos testes de isolamento (`test_isolamento.py`, nos dois bancos), sem criar conta de teste no servidor real.
+- Checklist ASVS nível 1 em `docs/seguranca.md`: todos os itens marcados, com como cada um é cumprido.
+
+**O que mudou em relação ao plano e por quê:**
+- Endereço público ligado só no fim (07/12), depois do reforço de segurança, em vez de junto com o servidor.
+- O `API_TOKEN` foi removido do código (o plano previa só deixar de usar): o valor padrão `troque-este-token` valeria se a variável faltasse no `.env`.
+- O chat no servidor ficou só com o Gemini (`IA_PROVEDORES`); o Claude pela assinatura segue no PC, sobre o banco local, até a fase 10.
+- Bugs achados pelo uso real: divisão por zero com pontos no mesmo segundo vindos do Samsung Health (#62) e erro 500 que o app não conseguia ler por falta de CORS (#63).
+
+**Pendências:**
+- Build do app Android no CI (#18, movida para a fase 10); o APK é publicado à mão no servidor (`docs/servidor.md`).
+- O chat com o Claude e o MCP do PC leem o banco antigo do PC; ligar o PC ao servidor fica para a fase 10.
+- `services.py` com 991 linhas, acima do limite de 800 que a arquitetura marca para virar pacote (ROADMAP).
+- 16/12/2026: atualizar `tar` e `cross-spawn` e tirar as exceções de `scripts/auditar_npm.py`.

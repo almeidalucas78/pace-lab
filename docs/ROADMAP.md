@@ -14,7 +14,7 @@ Status: ⬜ não iniciada · 📝 planejada · 🚧 em andamento · ✅ concluí
 | 6 | Painel no celular (responsivo + PWA, via Tailscale) | ✅ ([plano](fases/fase-6.md)) |
 | 7 | Pace Lab como app Android lendo o Samsung Health (com GPS) | ✅ ([plano](fases/fase-7.md)) |
 | 8 | Fundação de engenharia: CI, processo no GitHub, qualidade, segurança e documentação para qualquer IA | ✅ ([plano](fases/fase-8.md)) |
-| 9 | Nuvem com contas: Oracle, Postgres, login com Google, app Android enviando ao servidor, deploy automático | 📝 ([plano](fases/fase-9.md)) |
+| 9 | Nuvem com contas: Oracle, Postgres, login com Google, app Android enviando ao servidor, deploy automático | ✅ ([plano](fases/fase-9.md)) |
 | 10 | Pace Lab Desktop (Electron) com IA: provedores, IA local, Claude pela assinatura | ⬜ |
 | 11 | Musculação (Hevy) | ⬜ |
 | 12 | Abrir para outras pessoas: conector MCP com OAuth, LGPD, cadastro | ⬜ |
@@ -43,8 +43,10 @@ App Android Pace Lab (Capacitor, painel embutido) que lê os treinos do Samsung 
 ## Fase 8: fundação de engenharia ✅
 Repositório limpo e público; pastas `server/`, `web/`, `android/`, `scripts/`; `AGENTS.md` para qualquer IA (Claude, Gemini); ruff, mypy, oxlint, checagens do projeto e pre-commit (ADR 0016); CI no GitHub Actions; Dependabot e segurança do GitHub ligadas; issues, milestones e `main` protegida (tudo por pull request). Pendências viraram issues no GitHub. Detalhes em [fases/fase-8.md](fases/fase-8.md).
 
-## Fase 9: nuvem com contas 🚧
-Servidor na Oracle Always Free (API, Postgres, painel web), contas com login por Google e por e-mail e senha, dados separados por usuário, os dados atuais migrados, app Android com login enviando direto ao servidor, backup diário. Decisões no [ADR 0014](decisions/0014-nuvem-com-contas-e-desktop.md); plano em [fases/fase-9.md](fases/fase-9.md). Inclui o deploy automático (CD).
+## Fase 9: nuvem com contas ✅
+O Pace Lab mora num servidor da Oracle Always Free, ligado 24 h: API e painel num contêiner, Postgres em outro, endereço público pelo Tailscale Funnel. Contas com senha e Google, dados separados por conta, os dados do PC copiados e conferidos, app Android com login enviando direto ao servidor, chat com o Gemini, backup diário criptografado e deploy automático ao criar uma versão. O PC ficou para desenvolvimento. Detalhes em [fases/fase-9.md](fases/fase-9.md); guias em [servidor.md](servidor.md) e [celular.md](celular.md).
+
+**Pendências:** build do Android no CI (#18, fase 10); Claude e MCP do PC ainda sobre o banco local (fase 10); `services.py` passou de 800 linhas e deve virar pacote `services/`.
 
 ## Fase 10: Pace Lab Desktop com IA ⬜
 Programa para Windows em Electron (mesmo painel React, login) onde fica a IA para analisar e planejar:
@@ -63,9 +65,9 @@ Conector MCP com OAuth (o app do Claude da pessoa usando o Pace Lab, permitido a
 
 ## Direção futura: app para outras pessoas
 O usuário quer, um dia, um app "redondo" para amigos ou para a Play Store (10/11/2026). Ainda não é fase; exige revisar decisões aceitas:
-- **Contas de usuário:** hoje um usuário e um token (ADR 0011); precisaria de contas e dados separados por pessoa.
+- **Contas de usuário:** feito na fase 9 (contas, login e dados separados por pessoa).
 - **IA:** o chat usa o login da assinatura do Claude, que não pode ser oferecido a terceiros (ADR 0008); seria chave de API ou Gemini.
-- **Hospedagem obrigatória** (fase 9) em vez do PC ligado.
+- **Hospedagem:** feita na fase 9 (servidor na Oracle).
 - **Fonte de treinos:** parceria com a Samsung (Samsung Health Data SDK sem modo desenvolvedor) ou Health Connect (sem GPS do Samsung Health); a fase 7 já deixa a leitura atrás de uma "fonte de treinos" para isso.
 - **Registro de musculação próprio:** uma aba "Academia" no Pace Lab no lugar do Hevy (biblioteca de exercícios, descanso, cargas anteriores, offline). Ideia de 11/11/2026; hoje o Hevy com export CSV basta.
 - **Play Store:** política de privacidade, declaração e revisão dos dados de saúde, conta de desenvolvedor (custo a conferir).
@@ -79,7 +81,7 @@ Desde a fase 8, pendências novas viram issues no GitHub (label `tipo: validaç�
 - [ ] **Strava:** reavaliar a decisão [0001](decisions/0001-sem-api-do-strava.md) junto com o teste do Health Connect.
 - [x] **Gemini:** testado com a chave real em 28/10/2026 (último treino e aderência). Nesse dia o `gemini-3.8-flash` estava sobrecarregado (503/504, até 2 min por resposta); o `gemini-3.6-flash` respondeu em cerca de 3 s e virou reserva automática.
 - [ ] **agy:** conferir se o arquivo de MCP é `~/.gemini/config/mcp_config.json` (fontes citam também `~/.gemini/antigravity-cli/mcp_config.json`).
-- [ ] **Plano de teste:** "Teste de aderencia" (id 1) ficou ativo no banco real; arquivar ou substituir pelo primeiro plano de verdade.
+- [x] ~~**Plano de teste:** "Teste de aderencia" (id 1) ficou ativo no banco real.~~ Substituído pelo primeiro plano de verdade (07/12/2026).
 - [ ] **Musculação (fase 11):** peso do Hevy em kg? Valores de 2 a 180. Decidir como guardar os sets.
 - [ ] **Play Protect (app Android):** na atualização pelo próprio app (11/11/2026) o Play Protect mostrou aviso de segurança e bloqueou, com opção de instalar mesmo assim; o usuário instalou e funcionou. Por enquanto não é problema. Verificar no futuro: registrar o app na conta gratuita de distribuição limitada do Google (verificação de desenvolvedor) e ver se o aviso some; obrigatório para o app ir a outras pessoas.
 - [x] TCX do Watch 7, leitor de FIT e notificação do Windows validados (27/10/2026).
