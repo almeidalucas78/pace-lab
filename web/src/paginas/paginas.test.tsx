@@ -156,6 +156,9 @@ describe('páginas', { timeout: 30_000 }, () => {
 
   it('detalhe do treino', async () => {
     const txt = await renderizar('/treinos/4')
+    expect(document.querySelector('h1')!.textContent).toBe('Corrida matinal')
+    expect(txt).toContain('Perguntar sobre este treino')
+    expect(document.querySelector('.parcial-barra')).not.toBeNull()
     expect(txt).toContain('Parciais por km')
     expect(txt).toContain('5:27/km')
     expect(txt).toContain('pernas pesadas')
@@ -239,10 +242,12 @@ describe('páginas', { timeout: 30_000 }, () => {
     sessionStorage.clear()
   })
 
-  it('treinos têm cartões para o celular e tabela para o PC', async () => {
-    await renderizar('/treinos')
-    expect(document.querySelectorAll('.cartao-treino').length).toBe(1)
-    expect(document.querySelector('table.so-desktop')).not.toBeNull()
+  it('treinos: uma linha por treino, com as colunas extras só no PC', async () => {
+    const txt = await renderizar('/treinos')
+    expect(document.querySelectorAll('.lista-treinos .linha-treino')).toHaveLength(1)
+    expect(document.querySelectorAll('.lista-treinos .linha-treino .so-desktop').length).toBeGreaterThan(0)
+    expect(document.querySelector('h1')!.textContent).toBe('Corridas')
+    expect(txt).toContain('Nas últimas 4 semanas')
     expect(document.querySelectorAll('.barra-inferior a').length).toBe(4)
   })
 

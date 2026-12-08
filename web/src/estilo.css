@@ -344,9 +344,6 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .aviso-conexao .pequeno { color: var(--texto-2); margin-top: 2px; }
 .aviso-versao { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 2000; display: flex; gap: 10px; align-items: center; background: var(--superficie); border: 1px solid var(--borda); box-shadow: 0 8px 24px rgb(0 0 0 / 30%); border-radius: var(--raio-p); padding: 10px 14px; }
 .chat.pagina { position: static; height: calc(100vh - 80px); border: 1px solid var(--borda-cartao); border-radius: var(--raio); }
-.lista-cartoes { flex-direction: column; gap: 10px; }
-.cartao-treino { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--borda-cartao); border-radius: var(--raio-p); background: var(--superficie); color: var(--texto); font-weight: 400; }
-.cartao-treino:hover { text-decoration: none; background: var(--superficie-2); }
 
 @media (max-width: 720px) {
   .menu { display: none; }
@@ -492,3 +489,36 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .proposta-semana { font-size: 0.9rem; }
 .proposta-botoes { gap: 12px; align-items: center; flex-wrap: wrap; }
 .proposta-botoes .botao { flex: 1 1 auto; }
+
+/* lista de treinos (fase 10) */
+.lista-treinos { display: flex; flex-direction: column; }
+.linha-treino { display: grid; grid-template-columns: 52px minmax(0, 1fr) 92px 80px 84px 84px 56px 18px; align-items: center; gap: 12px; min-height: 68px; padding: 8px 4px; border-bottom: 1px solid var(--borda); color: var(--texto); font-weight: 400; }
+.linha-treino:last-child { border-bottom: 0; }
+.linha-treino:hover { text-decoration: none; background: var(--superficie-2); border-radius: var(--raio-p); }
+.linha-treino.duplicata { opacity: 0.55; }
+.linha-treino.cabecalho { min-height: 32px; font-size: 0.75rem; color: var(--texto-2); border-bottom: 0; }
+.linha-treino.cabecalho:hover { background: none; }
+.linha-treino-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.linha-treino-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-treino-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.9rem; }
+.linha-treino-num.destaque { font-size: 1.05rem; font-weight: 600; }
+.linha-treino-num small { font-size: 0.75rem; font-weight: 500; color: var(--texto-2); }
+.linha-treino > svg { color: var(--texto-2); }
+.data-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; background: var(--superficie-2); font-size: 0.7rem; color: var(--texto-2); line-height: 1.1; }
+.data-chip b { font-size: 1.15rem; color: var(--texto); }
+@media (max-width: 720px) {
+  .linha-treino { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; }
+  .linha-treino > svg, .linha-treino.cabecalho { display: none; }
+  .parcial-ritmo { min-width: 0; gap: 6px; }
+  .parcial-trilho { max-width: 64px; }
+  .data-chip { width: 44px; height: 44px; border-radius: 12px; }
+  .linha-treino-num { font-size: 0.8rem; }
+}
+
+/* treino (fase 10) */
+.mini-numeros.auto { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.parciais td { vertical-align: middle; }
+.parcial-ritmo { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+.parcial-trilho { flex: 1; max-width: 220px; height: 10px; }
+.parcial-barra { display: block; height: 10px; border-radius: 5px; background: var(--barra); }
+.parcial-barra.rapido { background: var(--feito); }

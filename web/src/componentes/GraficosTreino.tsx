@@ -21,7 +21,7 @@ export function pontosDoTreino(amostras: Amostra[]): Ponto[] {
 }
 
 const eixoX = { dataKey: 'km', type: 'number' as const, domain: ['dataMin', 'dataMax'] as [string, string],
-  tickFormatter: (v: number) => `${numero(v, 0)} km`, tick: { fill: 'var(--texto-2)', fontSize: 12 }, stroke: 'var(--borda)' }
+  tickFormatter: (v: number) => `${numero(v, 0)} km`, tick: { fill: 'var(--texto-2)', fontSize: 11 }, stroke: 'var(--borda)' }
 const dica = { contentStyle: { background: 'var(--superficie)', border: '1px solid var(--borda)', borderRadius: 8 },
   labelFormatter: (v: unknown) => `${numero(Number(v), 2)} km` }
 
@@ -37,8 +37,8 @@ function Grafico({ dados, chave, cor, titulo, formato, invertido, dominio }: {
         <LineChart data={dados} syncId="treino" margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--borda)" vertical={false} />
           <XAxis {...eixoX} />
-          <YAxis reversed={invertido} domain={dominio ?? ['auto', 'auto']} tickFormatter={formato} width={64}
-                 tick={{ fill: 'var(--texto-2)', fontSize: 12 }} stroke="var(--borda)" />
+          <YAxis reversed={invertido} domain={dominio ?? ['auto', 'auto']} tickFormatter={formato} width={72}
+                 tick={{ fill: 'var(--texto-2)', fontSize: 11 }} stroke="var(--borda)" />
           <Tooltip {...dica} formatter={(v) => [formato(Number(v)), titulo]} />
           <Line dataKey={chave} stroke={cor} dot={false} strokeWidth={1.6} isAnimationActive={false} connectNulls />
         </LineChart>
