@@ -4,6 +4,9 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 
 ## [Não lançado]
 
+### Corrigido
+- Mapa do percurso: os ladrilhos do OpenStreetMap voltaram a carregar. Desde o reforço de segurança da fase 9 o painel não informava ao OpenStreetMap de qual site vinha o pedido, e a política deles bloqueia esse caso ("Access blocked"). Agora vai só o endereço base do painel, sem caminho nem parâmetros.
+
 ## [0.9.0] - 2026-12-07 (fase 9)
 
 ### Adicionado

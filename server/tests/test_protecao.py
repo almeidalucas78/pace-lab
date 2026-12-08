@@ -39,7 +39,8 @@ def test_cabecalhos_de_seguranca_na_api_e_no_painel(cli):
         assert h["strict-transport-security"].startswith("max-age=")
         assert h["x-content-type-options"] == "nosniff"
         assert h["x-frame-options"] == "DENY"
-        assert h["referrer-policy"] == "same-origin"
+        # o OpenStreetMap bloqueia os ladrilhos sem Referer: same-origin ou no-referrer quebram o mapa
+        assert h["referrer-policy"] == "strict-origin-when-cross-origin"
 
 
 def test_sem_documentacao_automatica_da_api(cli):

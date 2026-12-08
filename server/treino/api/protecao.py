@@ -43,7 +43,9 @@ CABECALHOS = [
     (b"strict-transport-security", b"max-age=31536000"),
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
-    (b"referrer-policy", b"same-origin"),
+    # Para outros sites, só a origem (sem caminho nem parâmetros). Não pode ser mais restrito: a política dos
+    # ladrilhos do OpenStreetMap exige o Referer e bloqueia (403) quem não envia.
+    (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"permissions-policy", b"camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
     (b"cross-origin-opener-policy", b"same-origin"),
 ]
