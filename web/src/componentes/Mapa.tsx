@@ -15,7 +15,7 @@ export function Mapa({ amostras }: { amostras: Amostra[] }) {
   return (
     <MapContainer className="mapa" bounds={pontos} boundsOptions={{ padding: [20, 20] }} scrollWheelZoom={false}>
       <TileLayer url={TILES} attribution={ATRIBUICAO} />
-      <Polyline positions={pontos} pathOptions={{ color: '#2563eb', weight: 4 }} />
+      <Polyline positions={pontos} pathOptions={{ className: 'rota-mapa', weight: 4 }} />
     </MapContainer>
   )
 }
