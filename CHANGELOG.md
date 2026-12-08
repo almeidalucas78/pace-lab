@@ -17,6 +17,7 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 - Postgres (fase 9, etapa 4): driver `psycopg`; os testes rodam também em Postgres 18, no CI (job novo) e no PC pelo Docker (`infra/teste/docker-compose.yml`).
 
 ### Segurança
+- Endereço público (fase 9, #5): o Pace Lab abre de qualquer lugar pelo endereço do servidor (Tailscale Funnel), sem precisar do Tailscale no aparelho, e com **Entrar com Google**. O SSH continua fechado para a internet.
 - Reforço antes do endereço público (fase 9, #5): o `API_TOKEN` fixo do `.env` deixou de valer (só o login abre a API); cabeçalhos de segurança em todas as respostas (CSP, HSTS, `X-Frame-Options` e outros); a documentação automática da API (`/api/docs`) saiu do ar; envios grandes demais são recusados (1 MB no geral, 32 MB nos treinos do app, 1 GB no export do Strava); logins, falhas, bloqueios e mudanças de conta ficam no registro do servidor com o IP; comando `treino derrubar-sessoes` para tirar o acesso de todos os aparelhos de uma conta; o chat não mostra imagens nas respostas da IA e o prompt trata textos dos dados como dados, não ordens.
 
 ### Mudado

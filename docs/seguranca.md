@@ -15,7 +15,7 @@ O que o Pace Lab protege, de quem e como. Para relatar um problema, veja o [SECU
 ## De quem
 
 - **Quem lê o repositório público:** não pode achar dado pessoal nem segredo (checagens, gitleaks e pre-commit).
-- **Quem está na mesma rede:** hoje a API só escuta em `127.0.0.1` e o celular chega pelo Tailscale (rede privada).
+- **Qualquer um na internet:** desde 07/12/2026 o painel e a API ficam públicos pelo Tailscale Funnel (só a porta 443; o SSH continua só na tailnet). Proteções no checklist abaixo; para desligar, veja [servidor.md](servidor.md#endereço-público-tailscale-funnel-adr-0015).
 - **Dependência comprometida:** Dependabot com espera de 7 dias, `pip-audit` e `npm audit` no CI, versões travadas no `package-lock.json`.
 - **A partir da fase 9 (API pública com contas):** quem tenta entrar na conta de outro, ler dados de outro usuário ou derrubar o servidor.
 

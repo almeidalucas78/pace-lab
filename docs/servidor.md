@@ -6,7 +6,7 @@ Como o servidor do Pace Lab é criado e mantido (fase 9, etapa 1; decisões nos 
 - Máquina `pacelab` na Oracle Always Free, região São Paulo (`sa-saopaulo-1`): `VM.Standard.A1.Flex` (ARM) com 2 OCPUs e 12 GB de memória (ou 1 OCPU e 6 GB, se só esse tamanho estiver disponível) e disco de 50 GB (dos 200 GB grátis; dá para aumentar depois, nunca diminuir). Enquanto não há A1 livre, começa numa `VM.Standard.E2.1.Micro` (AMD, 1/8 de OCPU e 1 GB de memória, também Always Free), com 2 GB de memória de troca no disco. A conta passou para Pay As You Go em 28/11/2026 (decisão do usuário, para ter mais chance de achar máquina livre); os recursos Always Free continuam grátis e só o que passar do limite é cobrado. Proteções: um orçamento de US$ 1 por mês com alertas por e-mail de gasto real e previsto (Billing > Budgets) e o script só pede tamanhos dentro do grátis. Uma vez por mês, conferir em Billing > Cost Analysis que o gasto é zero.
 - Ubuntu 26.04 LTS. O primeiro boot (`infra/oracle/cloud-init.yaml`) liga as atualizações de segurança automáticas (com reinício às 4h quando preciso), instala o Docker e o Tailscale, e proíbe login por senha e como root.
 - Rede `pacelab-vcn` com uma sub-rede pública e o firewall `pacelab-firewall`: nenhuma porta aberta para a internet, a não ser o SSH a partir do IP de casa durante a instalação (depois fechado).
-- Acesso administrativo só pelo Tailscale. O endereço público do Pace Lab (Tailscale Funnel) entra numa etapa seguinte.
+- Acesso administrativo só pelo Tailscale (SSH fechado para a internet). O Pace Lab (painel e API) fica público pelo Tailscale Funnel desde 07/12/2026.
 
 ## Pré-requisitos (no PC)
 1. **OCI CLI** num ambiente separado do projeto:
@@ -73,6 +73,19 @@ Feito em 29/11/2026 com a imagem `v0.9.0-alfa.1` (o deploy automático da etapa 
 4. Publicar na tailnet (HTTPS com certificado do Tailscale): `sudo tailscale serve --bg 8000`. Do PC: `python infra/servidor/conferir.py https://<nome>.<tailnet>.ts.net`.
 
 O pacote da imagem no GHCR é público (o `docker compose pull` funciona sem login).
+
+## Endereço público (Tailscale Funnel, ADR 0015)
+Ligado em 07/12/2026, depois do reforço de segurança (#64; checklist em [seguranca.md](seguranca.md)). O mesmo endereço `https://<nome>.<tailnet>.ts.net` passa a abrir na internet, sem Tailscale no aparelho; o tráfego chega pelos servidores do Tailscale, o HTTPS termina no próprio servidor e o IP dele fica escondido. Só a porta 443 (painel e API) é publicada; o SSH continua só na tailnet.
+
+- Permissão na política do Tailscale (Access controls), só para o servidor:
+  ```json
+  "nodeAttrs": [{ "target": ["tag:servidor"], "attr": ["funnel"] }]
+  ```
+- Ligar (substitui o `tailscale serve` da mesma porta): `sudo tailscale funnel --bg --https=443 http://127.0.0.1:8000`
+- Ver: `sudo tailscale funnel status` (mostra "Funnel on").
+- **Desligar** (volta a ser só da tailnet): `sudo tailscale funnel --https=443 off` e depois `sudo tailscale serve --bg 8000`.
+- O IP de quem acessa chega no `X-Forwarded-For`, escrito pelo Tailscale (o limite de tentativas de login usa esse IP).
+- Login com Google: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env` (cliente OAuth "Web application" no Google Cloud, público External em Testing, só os escopos `openid email profile`), com o endereço de retorno `https://<nome>.<tailnet>.ts.net/api/auth/google/retorno` cadastrado igual, letra por letra.
 
 ## Trazer os dados do PC (fase 9, etapa 5)
 O comando `treino copiar-banco <cópia-do-treino.db>` copia o banco do PC para o banco configurado, com os mesmos ids e numa transação só. Antes de gravar, compara cada tabela linha a linha (impressão digital SHA-256) e os totais (treinos e km por ano e esporte, carga, contas); se algo não bater, nada é gravado. Recusa destino com dados ou em outra versão do banco. Sessões de login do PC não vêm: entra-se de novo no servidor, com o mesmo e-mail e a mesma senha.
