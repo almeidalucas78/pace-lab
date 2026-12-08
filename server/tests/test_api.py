@@ -11,6 +11,9 @@ def test_rotas_da_api_ficam_em_api(db):
         assert c.get("/api/health").json() == {"status": "ok"}
         assert c.get("/api/perfil", headers=H).json()["fc_max"] == 190
         assert "hoje" in c.get("/api/carga/atual", headers=H).json()
+        ind = c.get("/api/indicadores", headers=H).json()
+        assert {"forma", "semana_km", "carga_7_dias"} <= ind.keys()
+        assert ind["semana_km"]["estado"] == "aprendendo"  # uma corrida só: sem 4 semanas de histórico
         assert len(c.get("/api/activities?limit=5", headers=H).json()) == 3
         assert c.get("/api/perfil").status_code == 401
         assert c.get("/api/nao-existe", headers=H).status_code == 404

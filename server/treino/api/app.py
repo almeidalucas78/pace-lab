@@ -261,6 +261,13 @@ def carga_atual(conta: Conta = Depends(auth)):
         return services.current_load(s, conta)
 
 
+@api.get("/indicadores")
+def indicadores(conta: Conta = Depends(auth)):
+    """Estado da forma, faixa da semana em km e faixa da carga dos últimos 7 dias."""
+    with session_scope() as s:
+        return services.indicadores(s, conta)
+
+
 # ---------- treinos enviados pelo app Android (ADR 0013) ----------
 
 

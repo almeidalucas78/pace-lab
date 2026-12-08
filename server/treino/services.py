@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from .config import Settings
 from .conta import Conta, da_conta
 from .core.aderencia import Sessao, Treino, aderencia
+from .core.faixa import ROTULO_FORMA, SEMANAS_BASE, TOM_FORMA, Faixa, estado_da_forma, faixa
 from .core.formato import pace_str
 from .core.load import (
     ENDURANCE_SPORTS,
@@ -228,19 +229,36 @@ def activity_samples(session: Session, conta: Conta, activity_id: int, every_s: 
     return out
 
 
+def _primeira_corrida(session: Session, conta: Conta, sport: str = "run") -> date | None:
+    primeira = session.scalar(
+        select(func.min(Activity.start_utc)).where(
+            _meus(conta), Activity.sport == sport, Activity.possible_duplicate_of.is_(None)
+        )
+    )
+    return primeira.astimezone(conta.tz).date() if primeira else None
+
+
+def _tem_historico(primeiro: date | None, inicio_periodo: date) -> bool:
+    """Há faixa quando já havia treino na primeira das 4 semanas anteriores ao período."""
+    return primeiro is not None and primeiro < inicio_periodo - timedelta(weeks=SEMANAS_BASE - 1)
+
+
 def weekly_summary(session: Session, conta: Conta, weeks: int = 12, sport: str = "run") -> list[dict]:
+    """Semanas (segunda a domingo) com km, tempo, carga e a faixa de km de cada uma: a proporção contra a
+    média das 4 semanas anteriores (core/faixa.py). A semana atual vem como "em andamento"."""
     tz = conta.tz
     today = datetime.now(tz).date()
     start_week = today - timedelta(days=today.weekday()) - timedelta(weeks=weeks - 1)
-    since = datetime.combine(start_week, datetime.min.time(), tzinfo=tz)
+    first_week = start_week - timedelta(weeks=SEMANAS_BASE)  # as 4 de antes servem só para a faixa
+    since = datetime.combine(first_week, datetime.min.time(), tzinfo=tz)
     acts = session.scalars(
         select(Activity).where(
             _meus(conta), Activity.sport == sport, Activity.start_utc >= since, Activity.possible_duplicate_of.is_(None)
         )
     ).all()
     buckets = {
-        start_week + timedelta(weeks=i): {"treinos": 0, "km": 0.0, "min": 0.0, "carga": 0.0, "longao_km": 0.0}
-        for i in range(weeks)
+        first_week + timedelta(weeks=i): {"treinos": 0, "km": 0.0, "min": 0.0, "carga": 0.0, "longao_km": 0.0}
+        for i in range(weeks + SEMANAS_BASE)
     }
     for a in acts:
         d = a.start_utc.astimezone(tz).date()
@@ -254,9 +272,20 @@ def weekly_summary(session: Session, conta: Conta, weeks: int = 12, sport: str =
         b["min"] += (a.moving_s or 0) / 60
         b["carga"] += a.trimp or 0
         b["longao_km"] = max(b["longao_km"], km)
+    primeira = _primeira_corrida(session, conta, sport)
+    semanas = list(buckets.items())
     out = []
-    for wk, b in buckets.items():
+    for i, (wk, b) in enumerate(semanas):
+        if wk < start_week:
+            continue
         pace = (b["min"] * 60 / b["km"]) if b["km"] else None
+        anteriores = [x["km"] for _, x in semanas[i - SEMANAS_BASE : i]]
+        f = faixa(
+            anteriores,
+            b["km"],
+            historico_suficiente=_tem_historico(primeira, wk),
+            em_andamento=wk + timedelta(days=6) >= today,
+        )
         out.append(
             {
                 "semana": wk.isoformat(),
@@ -266,6 +295,9 @@ def weekly_summary(session: Session, conta: Conta, weeks: int = 12, sport: str =
                 "ritmo_medio": pace_str(pace),
                 "maior_treino_km": round(b["longao_km"], 1),
                 "carga": round(b["carga"]),
+                "media_4_semanas_km": round(f.media, 1) if f.media is not None else None,
+                "proporcao": f.proporcao,
+                "faixa": f.estado,
             }
         )
     return out
@@ -370,6 +402,114 @@ def current_load(session: Session, conta: Conta) -> dict:
         "como_ler": "carga = TRIMP de Edwards (minutos em cada zona x peso 1 a 5); fitness = média exponencial "
         "de 42 dias; fadiga = 7 dias; forma = fitness menos fadiga ao acordar. Só corrida, caminhada "
         "e pedalada entram.",
+    }
+
+
+def _faixa_dict(f: Faixa) -> dict:
+    def r(v: float | None) -> float | None:
+        return round(v, 1) if v is not None else None
+
+    return {
+        "estado": f.estado,
+        "rotulo": f.rotulo,
+        "tom": f.tom,
+        "feito": r(f.feito),
+        "previsto": r(f.previsto),
+        "media_4_semanas": r(f.media),
+        "minimo": r(f.minimo),
+        "maximo": r(f.maximo),
+        "proporcao": f.proporcao,
+        "proporcao_feito": f.proporcao_feito,
+    }
+
+
+def _km_planejados_restantes(session: Session, conta: Conta, inicio: date, fim: date, today: date) -> float:
+    """Km de corrida do plano ativo ainda por fazer entre `inicio` e `fim` (sessões futuras e a de hoje)."""
+    plan = active_plan(session, conta)
+    if plan is None:
+        return 0.0
+    alvo = {s.id: s.target_distance_km or 0.0 for s in plan.sessions}
+    rep = plan_adherence(session, conta, plan.id, today)
+    total = 0.0
+    for linha in rep["sessoes"]:
+        dia = date.fromisoformat(linha["dia"])
+        if linha["esporte"] == "run" and linha["status"] in ("futura", "pendente_hoje") and inicio <= dia <= fim:
+            total += alvo.get(linha["sessao_id"], 0.0)
+    return total
+
+
+def indicadores(session: Session, conta: Conta, today: date | None = None) -> dict:
+    """Estado da forma do dia, faixa da semana em km (com o que falta do plano) e faixa da carga dos últimos
+    7 dias, todos comparados com as 4 semanas anteriores (core/faixa.py)."""
+    tz = conta.tz
+    today = today or datetime.now(tz).date()
+    semana = today - timedelta(days=today.weekday())
+    since = datetime.combine(semana - timedelta(weeks=SEMANAS_BASE), datetime.min.time(), tzinfo=tz)
+    acts = session.scalars(
+        select(Activity).where(
+            _meus(conta), Activity.sport == "run", Activity.start_utc >= since, Activity.possible_duplicate_of.is_(None)
+        )
+    ).all()
+    km: dict[date, float] = defaultdict(float)
+    for a in acts:
+        d = a.start_utc.astimezone(tz).date()
+        if d <= today:
+            km[d - timedelta(days=d.weekday())] += (a.distance_m or 0) / 1000
+    primeira = _primeira_corrida(session, conta)
+    falta = _km_planejados_restantes(session, conta, semana, semana + timedelta(days=6), today)
+    f_km = faixa(
+        [km[semana - timedelta(weeks=i)] for i in range(SEMANAS_BASE, 0, -1)],
+        km[semana],
+        falta,
+        historico_suficiente=_tem_historico(primeira, semana),
+        em_andamento=True,
+    )
+
+    carga = {
+        r.day: r.trimp or 0.0
+        for r in session.scalars(
+            select(DailyLoad).where(DailyLoad.user_id == conta.user_id, DailyLoad.day > today - timedelta(days=35))
+        )
+    }
+    primeiro_dia = session.scalar(select(func.min(DailyLoad.day)).where(DailyLoad.user_id == conta.user_id))
+
+    def soma(fim: date) -> float:
+        return sum(carga.get(fim - timedelta(days=i), 0.0) for i in range(7))
+
+    f_carga = faixa(
+        [soma(today - timedelta(days=7 * i)) for i in range(SEMANAS_BASE, 0, -1)],
+        soma(today),
+        historico_suficiente=_tem_historico(primeiro_dia, today - timedelta(days=6)),
+    )
+
+    linha = session.scalar(
+        select(DailyLoad)
+        .where(DailyLoad.user_id == conta.user_id, DailyLoad.day <= today)
+        .order_by(DailyLoad.day.desc())
+        .limit(1)
+    )
+    forma = None
+    if linha is not None:
+        e = estado_da_forma(linha.form)
+        forma = {
+            "dia": linha.day.isoformat(),
+            "valor": round(linha.form, 1),
+            "fitness": round(linha.fitness, 1),
+            "fadiga": round(linha.fatigue, 1),
+            "estado": e,
+            "rotulo": ROTULO_FORMA[e],
+            "tom": TOM_FORMA[e],
+        }
+    return {
+        "dia": today.isoformat(),
+        "forma": forma,
+        "semana_km": {"semana": semana.isoformat(), "planejado_restante": round(falta, 1), **_faixa_dict(f_km)},
+        "carga_7_dias": _faixa_dict(f_carga),
+        "como_ler": "Faixa = 0,80 a 1,30 vezes a média das 4 semanas anteriores (só corrida para km; carga em "
+        "TRIMP de todos os treinos de resistência). Acima de 1,50: fora da faixa, risco de lesão. Semana em km "
+        "conta o que já foi feito mais o que falta do plano. Forma = fitness menos fadiga: abaixo de -30 "
+        "sobrecarga; -30 a -10 treinando forte (produtivo); -10 a +5 equilibrado; +5 a +20 descansado; acima "
+        "de +20 destreinando.",
     }
 
 
