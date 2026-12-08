@@ -1,6 +1,6 @@
 # Fase 10: painel redesenhado (visual novo, faixa da semana e proposta no chat)
 
-- Status: em andamento
+- Status: concluída (08/12/2026)
 - Planejada em: 2026-12-08
 
 ## Objetivo
@@ -43,13 +43,31 @@ Cada etapa é uma issue da milestone "Fase 10" (número entre parênteses) e um 
 7. [x] **Chat, proposta** (#77): ferramenta `propor_mudancas`, rota para aplicar ou descartar, cartão com a faixa antes e depois (decisão 5). Testes: a proposta não grava nada até **Salvar**; outra conta não aplica.
 8. [x] **Treinos e Treino** (#78): lista com abas por esporte; treino com mapa, gráficos ao longo do treino, parciais e zonas no estilo novo.
 9. [x] **Conta, Entrar e Conectar app** (#79): telas derivadas do estilo.
-10. [ ] **Entrega** (#80): APK novo publicado, crédito ao Inlane no README, prints novos nas docs, `/design-sync` refeito com o visual novo (publicar no artifact só com o ok do usuário).
+10. [x] **Entrega** (#80): APK novo publicado, crédito ao Inlane no README, prints novos nas docs, `/design-sync` refeito com o visual novo (publicar no artifact só com o ok do usuário).
 
 ## Critério de pronto
-- [ ] Testes novos com dados sintéticos: indicadores em `core/` e na API, proposta do chat, páginas (vitest) com os estados novos.
-- [ ] `npm run lint`, `npm run build`, `npm test`, pytest, mypy e pre-commit verdes; CI verde.
-- [ ] Contraste WCAG AA conferido nos dois temas (texto, texto apagado e etiquetas).
-- [ ] Teste manual no servidor: Visão geral, Plano, Chat (proposta salva no plano), Treino com o mapa, no PC e no app Android.
-- [ ] Docs: README (crédito), ARCHITECTURE, ROADMAP, CHANGELOG.
+- [x] Testes novos com dados sintéticos: indicadores em `core/` e na API, proposta do chat, páginas (vitest) com os estados novos.
+- [x] `npm run lint`, `npm run build`, `npm test`, pytest, mypy e pre-commit verdes; CI verde.
+- [x] Contraste WCAG AA conferido nos dois temas (texto, texto apagado e etiquetas).
+- [ ] Teste manual no servidor (fica com o usuário, depois do deploy da 0.10.0): Visão geral, Plano, Chat (proposta salva no plano), Treino com o mapa, no PC e no app Android.
+- [x] Docs: README (crédito), ARCHITECTURE, ROADMAP, CHANGELOG.
 
 ## Resultado (preenchido no fechamento)
+
+Concluída em 08/12/2026 (versão 0.10.0). O painel e o app Android ganharam o visual desenhado no Claude Design: cada tela abre com uma palavra de estado, a semana aparece contra a sua faixa e as mudanças de plano sugeridas no chat viram um cartão que só grava em **Salvar no plano**.
+
+**O que entrou:** base visual com a paleta Noite índigo nos dois temas e as fontes pelo `@fontsource` (#71); barra lateral no PC e barra inferior no celular (#72); faixa da semana e estado da forma em `core/faixa.py`, na API (`/api/indicadores`, semanas do plano) e na ferramenta `faixa_da_semana` (#73); Visão geral (#74), Plano (#75) e Chat (#76) novos; ferramenta `propor_mudancas` com o cartão e a rota para salvar ou descartar (#77); Treinos e Treino (#78); Conta, Entrar e Conectar app derivados do estilo, com o componente `TelaEntrada` (#79); crédito no README, CHANGELOG e contraste (#80).
+
+**Critério de pronto, como foi conferido:**
+- Testes: 137 no Python (limites da faixa 0,80, 1,30 e 1,50, menos de 4 semanas, estados da forma, proposta que não grava, salvar uma vez só, outra conta não decide), 73 no painel; CI verde, inclusive com Postgres.
+- Contraste: script que calcula a razão WCAG de 28 pares de cor em cada tema (texto, texto apagado, tintas de estado, etiquetas, caixas de aviso, zonas). Só a etiqueta da Z2 falhava (3,99:1); ganhou texto escuro (4,63:1).
+- Proposta com o Claude de verdade (no PC, banco de demonstração): ele registrou a sensação, consultou o plano e chamou `propor_mudancas`; o cartão veio pendente (longão de 14 para 11 km, semana de Na faixa 0,81 para Abaixo 0,72) e o plano só mudou depois do `POST` de salvar. Com o Gemini, provado pelo teste automático (mesmo caminho por `asyncio.to_thread`).
+- Todas as telas conferidas por captura no banco de demonstração, nos dois temas, no PC (1440 px) e no celular (390 px).
+- APK compilado no PC com o painel novo.
+
+**O que mudou em relação ao plano e por quê:**
+- Treinos, Treino, Conta, Entrar e Conectar app não tinham prancha no design: foram derivados no mesmo estilo (cabeçalho de estado, cartões com rótulo e frase, pílulas).
+- O `/design-sync` com o visual novo ficou de fora a pedido do usuário (gasto de tokens); o design system publicado continua o da fase anterior.
+- O crédito ao Inlane ficou sem link: não achei o endereço exato do projeto no Behance.
+
+**Pendente:** teste manual no servidor e no app depois do deploy (usuário); previsão da forma pelo plano (#92); link do Inlane no README, se o usuário tiver.
