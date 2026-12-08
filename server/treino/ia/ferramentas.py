@@ -273,6 +273,50 @@ NotasPlano = Annotated[
 ]
 
 
+class EtapaIn(BaseModel):
+    """Uma etapa da sessão. Em intervalado e ritmo, os tiros são conferidos um a um contra o treino feito."""
+
+    tipo: Annotated[
+        Literal["aquecimento", "tiros", "desaquecimento"],
+        Field(description="tiros = o bloco principal; um bloco contínuo de ritmo é tiros com repeticoes 1"),
+    ]
+    repeticoes: Annotated[int | None, Field(ge=1, le=50, description="só em tiros, ex.: 6 para 6x800 m")] = None
+    distancia_km: Annotated[float | None, Field(gt=0, le=50, description="de cada tiro, ex.: 0.8")] = None
+    duracao_min: Annotated[float | None, Field(gt=0, le=300, description="de cada tiro, se for por tempo")] = None
+    ritmo_min: Annotated[Ritmo, Field(description="ritmo mais rápido aceito no tiro, ex.: 4:15")] = None
+    ritmo_max: Annotated[Ritmo, Field(description="ritmo mais lento aceito no tiro, ex.: 4:25")] = None
+    recuperacao_min: Annotated[float | None, Field(gt=0, le=30, description="entre os tiros")] = None
+
+
+Etapas = Annotated[
+    list[EtapaIn] | None,
+    Field(
+        max_length=10,
+        description="etapas da sessão, em ordem; use sempre em intervalado e ritmo (o painel confere cada tiro), "
+        "ex.: aquecimento 15 min; tiros 6 x 0.8 km a 4:15-4:25 com 2 min de recuperação; desaquecimento 10 min",
+    ),
+]
+
+
+def _etapas_para_servico(etapas: list[EtapaIn] | list[dict] | None) -> list[dict] | None:
+    if not etapas:
+        return None
+    out = []
+    for e in etapas:
+        x = e.model_dump() if isinstance(e, BaseModel) else EtapaIn.model_validate(e).model_dump()
+        d = {
+            "tipo": x["tipo"],
+            "repeticoes": x.get("repeticoes"),
+            "distancia_km": x.get("distancia_km"),
+            "duracao_min": x.get("duracao_min"),
+            "ritmo_min_s_km": services.parse_pace(x.get("ritmo_min")),
+            "ritmo_max_s_km": services.parse_pace(x.get("ritmo_max")),
+            "recuperacao_min": x.get("recuperacao_min"),
+        }
+        out.append({k: v for k, v in d.items() if v is not None})
+    return out
+
+
 class SessaoIn(BaseModel):
     """Uma sessão do plano. Todas as metas são opcionais: use só as que fazem sentido."""
 
@@ -299,6 +343,7 @@ class SessaoIn(BaseModel):
             "ex.: acostuma o corpo a sustentar ritmo perto do de prova"
         ),
     ] = None
+    etapas: Etapas = None
 
 
 def _sessao_para_servico(x: SessaoIn | dict) -> dict:
@@ -315,6 +360,7 @@ def _sessao_para_servico(x: SessaoIn | dict) -> dict:
         "target_hr_zone": x.get("zona_fc"),
         "target_rpe": x.get("esforco"),
         "notes": x.get("notas"),
+        "steps": _etapas_para_servico(x.get("etapas")),
     }
 
 
@@ -354,7 +400,8 @@ def plano_atual(plano_id: PlanoId = None) -> dict:
 
 @ferramenta(
     "Aderência ao plano: para cada sessão, se foi feita (no dia ou em dia vizinho), perdida, futura ou "
-    "cancelada, comparando distância, duração, ritmo e zona de FC com as metas; treinos extras; resumo "
+    "cancelada, comparando distância, duração, ritmo e zona de FC com as metas (em intervalado e ritmo, tiro "
+    "a tiro, no campo tiros); treinos extras; resumo "
     "por semana, com os km de corrida previstos e a faixa de cada semana (proporção sobre a média das 4 "
     "anteriores; semanas futuras contam o planejado)."
 )
@@ -372,9 +419,22 @@ _NOMES_METAS = {
     "esforco": "target_rpe",
     "descricao": "description",
     "notas": "notes",
+    "etapas": "steps",
 }
 Limpar = Annotated[
-    list[Literal["distancia_km", "duracao_min", "ritmo_min", "ritmo_max", "zona_fc", "esforco", "descricao", "notas"]]
+    list[
+        Literal[
+            "distancia_km",
+            "duracao_min",
+            "ritmo_min",
+            "ritmo_max",
+            "zona_fc",
+            "esforco",
+            "descricao",
+            "notas",
+            "etapas",
+        ]
+    ]
     | None,
     Field(description="metas a apagar"),
 ]
@@ -391,6 +451,7 @@ def _mudancas_sessao(
     zona_fc: str | None = None,
     esforco: float | None = None,
     notas: str | None = None,
+    etapas: list[EtapaIn] | list[dict] | None = None,
     limpar: typing.Sequence[str] | None = None,
 ) -> dict[str, object]:
     """Campos informados de uma alteração de sessão, com os nomes do services (None em `limpar` apaga a meta)."""
@@ -405,6 +466,7 @@ def _mudancas_sessao(
         "target_hr_zone": zona_fc,
         "target_rpe": esforco,
         "notes": notas,
+        "steps": _etapas_para_servico(etapas),
     }
     mudancas: dict[str, object] = {k: v for k, v in campos.items() if v is not None}
     mudancas.update({_NOMES_METAS[c]: None for c in limpar or []})
@@ -428,6 +490,7 @@ def alterar_sessao(
     zona_fc: Zona | None = None,
     esforco: Annotated[float | None, Field(ge=1, le=10)] = None,
     notas: str | None = None,
+    etapas: Etapas = None,
     limpar: Limpar = None,
     cancelar: bool = False,
     reativar: bool = False,
@@ -443,6 +506,7 @@ def alterar_sessao(
         zona_fc=zona_fc,
         esforco=esforco,
         notas=notas,
+        etapas=etapas,
         limpar=limpar,
     )
     with session_scope() as s:
@@ -469,6 +533,7 @@ class AlteracaoIn(BaseModel):
     zona_fc: Zona | None = None
     esforco: Annotated[float | None, Field(ge=1, le=10)] = None
     notas: str | None = None
+    etapas: Etapas = None
     limpar: Limpar = None
     cancelar: bool = False
     reativar: bool = False
@@ -501,6 +566,7 @@ def propor_mudancas(
                         "zona_fc",
                         "esforco",
                         "notas",
+                        "etapas",
                         "limpar",
                     }
                 )

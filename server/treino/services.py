@@ -25,6 +25,7 @@ from .core.faixa import (
     faixa,
 )
 from .core.formato import pace_str
+from .core.intervalos import Amostra
 from .core.load import (
     ENDURANCE_SPORTS,
     ZONES,
@@ -751,7 +752,9 @@ SESSION_FIELDS = (
     "target_hr_zone",
     "target_rpe",
     "notes",
+    "steps",
 )
+STEP_KINDS = ("aquecimento", "tiros", "desaquecimento")
 WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 
 
@@ -772,6 +775,45 @@ def parse_pace(value: str | float | None) -> float | None:
     return float(secs)
 
 
+def _check_steps(steps: list[dict] | None) -> None:
+    """Etapas no formato guardado (ADR 0022); números positivos e ritmo em s/km, mais rápido primeiro."""
+    if not steps:
+        return
+    if len(steps) > 10:
+        raise ValueError("no máximo 10 etapas por sessão")
+    for e in steps:
+        if e.get("tipo") not in STEP_KINDS:
+            raise ValueError(f"etapa inválida: {e.get('tipo')} (use {', '.join(STEP_KINDS)})")
+        for k in ("repeticoes", "distancia_km", "duracao_min", "ritmo_min_s_km", "ritmo_max_s_km", "recuperacao_min"):
+            v = e.get(k)
+            if v is not None and (not isinstance(v, (int, float)) or v <= 0):
+                raise ValueError(f"etapa {e['tipo']}: {k} precisa ser um número positivo")
+        if e["tipo"] == "tiros" and not (e.get("distancia_km") or e.get("duracao_min")):
+            raise ValueError("etapa de tiros precisa de distância ou duração de cada tiro")
+        if (e.get("repeticoes") or 1) > 50:
+            raise ValueError("no máximo 50 repetições por etapa")
+        lo, hi = e.get("ritmo_min_s_km"), e.get("ritmo_max_s_km")
+        if lo and hi and lo > hi:
+            raise ValueError("faixa de ritmo da etapa invertida: o mínimo (mais rápido) deve ser menor que o máximo")
+
+
+def _steps_dict(steps: list[dict]) -> list[dict]:
+    """Etapas para a API e a IA, com o ritmo legível."""
+    out = []
+    for e in steps:
+        lo, hi = e.get("ritmo_min_s_km"), e.get("ritmo_max_s_km")
+        d = {
+            "tipo": e["tipo"],
+            "repeticoes": e.get("repeticoes"),
+            "distancia_km": e.get("distancia_km"),
+            "duracao_min": e.get("duracao_min"),
+            "ritmo": f"{pace_str(lo) or '-'} a {pace_str(hi) or '-'}" if lo or hi else None,
+            "recuperacao_min": e.get("recuperacao_min"),
+        }
+        out.append({k: v for k, v in d.items() if v is not None})
+    return out
+
+
 def _check_session(s: PlannedSession, plan: TrainingPlan) -> None:
     if not plan.start_date <= s.day <= plan.end_date:
         raise ValueError(f"sessão em {s.day} fora do plano ({plan.start_date} a {plan.end_date})")
@@ -788,6 +830,7 @@ def _check_session(s: PlannedSession, plan: TrainingPlan) -> None:
     lo, hi = s.target_pace_min_s_km, s.target_pace_max_s_km
     if lo and hi and lo > hi:
         raise ValueError("faixa de ritmo invertida: o mínimo (mais rápido) deve ser menor que o máximo")
+    _check_steps(s.steps)
 
 
 def _session_dict(s: PlannedSession) -> dict:
@@ -808,6 +851,7 @@ def _session_dict(s: PlannedSession) -> dict:
         "zona_fc": s.target_hr_zone,
         "esforco": s.target_rpe,
         "notas": s.notes,
+        "etapas": _steps_dict(s.steps) if s.steps else None,
         "status": s.status if s.status != "planejada" else None,
     }
     return {k: v for k, v in d.items() if v is not None}
@@ -1029,7 +1073,28 @@ def _sessao_core(s: PlannedSession) -> Sessao:
         target_pace_max_s_km=s.target_pace_max_s_km,
         target_hr_zone=s.target_hr_zone,
         target_rpe=s.target_rpe,
+        steps=s.steps,
     )
+
+
+def _amostras_para_tiros(
+    session: Session, conta: Conta, acts: list[Activity], sessoes: list[Sessao]
+) -> dict[int, list[Amostra]]:
+    """Amostras só dos treinos que podem cumprir sessões com tiros (mesmo esporte, até um dia de distância)."""
+    tz = conta.tz
+    alvos = {(s.sport, s.day + timedelta(days=d)) for s in sessoes if s.tem_tiros for d in (-1, 0, 1)}
+    ids = [a.id for a in acts if (a.sport, a.start_utc.astimezone(tz).date()) in alvos]
+    out: dict[int, list[Amostra]] = {i: [] for i in ids}
+    if ids:
+        rows = session.execute(
+            select(Sample.activity_id, Sample.t_s, Sample.dist_m, Sample.hr)
+            .where(Sample.activity_id.in_(ids), Sample.dist_m.is_not(None))
+            .order_by(Sample.activity_id, Sample.t_s)
+        )
+        for aid, t, dist, hr in rows:
+            if dist is not None:
+                out[aid].append(Amostra(t, dist, hr))
+    return out
 
 
 def _relatorio_plano(session: Session, conta: Conta, plan: TrainingPlan, sessoes: list[Sessao], today: date) -> dict:
@@ -1042,6 +1107,7 @@ def _relatorio_plano(session: Session, conta: Conta, plan: TrainingPlan, sessoes
             _meus(conta), Activity.start_utc >= lo, Activity.start_utc < hi, Activity.possible_duplicate_of.is_(None)
         )
     ).all()
+    amostras = _amostras_para_tiros(session, conta, list(acts), sessoes)
     treinos = []
     for a in acts:
         km = a.distance_m / 1000 if a.distance_m else None
@@ -1056,6 +1122,7 @@ def _relatorio_plano(session: Session, conta: Conta, plan: TrainingPlan, sessoes
                 pace_s_km=a.moving_s / km if km and a.moving_s and a.sport in ("run", "walk") else None,
                 zones_s=a.hr_zones_s or {},
                 rpe=a.rpe,
+                amostras=amostras.get(a.id),
             )
         )
     rep = aderencia(sessoes, treinos, plan.start_date, plan.end_date, today)
