@@ -17,6 +17,18 @@ npm install
 
 O app Android (`android/`) precisa também do JDK 21, do Android SDK e do Samsung Health Data SDK, baixado à parte (não pode ser redistribuído, por isso não está no repositório); o passo a passo está em [docs/celular.md](docs/celular.md).
 
+### Painel com dados inventados
+
+Para ver ou fotografar o painel sem os dados reais, monte o banco de demonstração (16 semanas de corridas sintéticas em volta de um parque público e um plano ativo, em `data/demo/`, fora do git):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\demo_painel.py
+cd web; npm run build; cd ..
+$env:DATABASE_URL = "sqlite:///data/demo/demo.db"; .\.venv\Scripts\treino.exe api --porta 8010
+```
+
+Entre em http://127.0.0.1:8010 com `demo@exemplo.com` e a senha que o script imprime.
+
 ## Checagens antes de abrir um pull request
 
 Uma vez, depois de montar o ambiente: `.\.venv\Scripts\pre-commit.exe install`. A partir daí, cada commit roda as checagens rápidas (ruff, checagens do projeto, oxlint) nos arquivos alterados.

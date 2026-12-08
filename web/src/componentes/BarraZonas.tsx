@@ -1,8 +1,8 @@
 import { duracao } from '../util/formato'
 
-const CORES: Record<string, string> = {
-  z0: '#cbd5e1', z1: '#93c5fd', z2: '#4ade80', z3: '#facc15', z4: '#fb923c', z5: '#ef4444',
-}
+// cores das zonas em estilo.css (--z0 a --z5, rampa segura para daltonismo; o rótulo vai sempre junto)
+const cor = (z: string) => `var(--${z})`
+const corTexto = (z: string) => `var(--${z}-texto)`
 
 /** Tempo em cada zona de FC (minutos), com as faixas em bpm quando conhecidas. */
 export function BarraZonas({ zonas, faixas }: { zonas: Record<string, number>; faixas?: Record<string, string> | null }) {
@@ -14,14 +14,14 @@ export function BarraZonas({ zonas, faixas }: { zonas: Record<string, number>; f
       <div className="barra-zonas">
         {ordem.map((z) => (
           <div key={z} title={`${z.toUpperCase()}: ${duracao(zonas[z])}`}
-               style={{ width: `${(100 * zonas[z]) / total}%`, background: CORES[z] }} />
+               style={{ width: `${(100 * zonas[z]) / total}%`, background: cor(z) }} />
         ))}
       </div>
       <table>
         <tbody>
           {ordem.map((z) => (
             <tr key={z}>
-              <td><span className="etiqueta" style={{ background: CORES[z], color: '#111' }}>{z.toUpperCase()}</span></td>
+              <td><span className="zona-chip" style={{ background: cor(z), color: corTexto(z) }}>{z.toUpperCase()}</span></td>
               <td className="fraco pequeno">{faixas?.[z] ?? ''}</td>
               <td className="num">{duracao(zonas[z])}</td>
               <td className="num fraco">{Math.round((100 * zonas[z]) / total)}%</td>

@@ -10,6 +10,13 @@ import { opcoesPersistencia } from './api/persistencia'
 import { App } from './App'
 import { ErroTela } from './componentes/ErroTela'
 import { ProvedorContexto } from './contexto'
+// Fontes do visual da fase 10, servidas pelo próprio painel (a CSP só libera fontes do próprio site).
+// Só o subconjunto latino: cobre o português inteiro.
+import '@fontsource/krona-one/latin-400.css'
+import '@fontsource/sora/latin-400.css'
+import '@fontsource/sora/latin-500.css'
+import '@fontsource/sora/latin-600.css'
+import '@fontsource/sora/latin-700.css'
 import './estilo.css'
 import { guardarDesafioDaUrl } from './paginas/ConectarApp'
 import { ehApp } from './plataforma'
