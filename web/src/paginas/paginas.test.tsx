@@ -165,14 +165,15 @@ describe('páginas', { timeout: 30_000 }, () => {
   it('chat em página própria (celular)', async () => {
     const txt = await renderizar('/chat')
     expect(txt).toContain('Pergunte sobre seus treinos')
-    expect(txt).toContain('Enviar')
+    expect(txt).toContain('não substitui médico') // aviso de saúde no começo da conversa
+    expect(document.querySelector('button[aria-label="Enviar"]')).not.toBeNull()
   })
 
   it('chat no servidor: só o Gemini, sem o botão do Claude', async () => {
     opcoesChat = { liberado: true, provedores: ['gemini'], padrao: 'gemini' }
     const txt = await renderizar('/chat')
     expect(txt).toContain('com Gemini')
-    expect([...document.querySelectorAll('.chat-form button')].map((b) => b.textContent)).toEqual(['Enviar'])
+    expect([...document.querySelectorAll('.chat-form button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Enviar'])
   })
 
   it('chat de conta sem permissão mostra o aviso e não o formulário', async () => {

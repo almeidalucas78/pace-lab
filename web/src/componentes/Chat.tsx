@@ -6,6 +6,7 @@ import { api } from '../api/cliente'
 import { useConversa, useConversas, useOpcoesChat } from '../api/consultas'
 import type { Conversa, MensagemChat, ProvedorIA, RespostaChat } from '../api/tipos'
 import { useContextoPagina } from '../contexto'
+import { IconeAbrir, IconeEnviar, IconeFechar, IconeMais, Logo } from './Icones'
 
 // Ferramentas que gravam algo: depois delas, os dados da tela são recarregados.
 const GRAVAM = new Set(['salvar_plano', 'alterar_plano', 'alterar_sessao', 'adicionar_sessao', 'arquivar_plano', 'registrar_sensacao'])
@@ -36,11 +37,16 @@ export function limparEmojis(texto: string): string {
 }
 
 function Mensagem({ m }: { m: Pick<MensagemChat, 'papel' | 'texto' | 'ferramentas'> }) {
+  if (m.papel === 'user') return <div className="msg user">{m.texto}</div>
   return (
-    <div className={`msg ${m.papel}`}>
-      {m.papel === 'assistant' ? <Markdown remarkPlugins={[remarkGfm]} disallowedElements={SEM_IMAGENS}>{limparEmojis(m.texto)}</Markdown> : m.texto}
+    <div className="msg assistant">
+      <div className="msg-autor"><Logo tamanho={16} /> Treinador</div>
+      <Markdown remarkPlugins={[remarkGfm]} disallowedElements={SEM_IMAGENS}>{limparEmojis(m.texto)}</Markdown>
       {m.ferramentas?.length ? (
-        <div className="ferramentas">consultou: {m.ferramentas.map((f) => NOMES_FERRAMENTAS[f] ?? f).join(', ')}</div>
+        <div className="ferramentas">
+          consultou
+          {[...new Set(m.ferramentas.map((f) => NOMES_FERRAMENTAS[f] ?? f))].map((f) => <span key={f} className="pilula">{f}</span>)}
+        </div>
       ) : null}
     </div>
   )
@@ -118,31 +124,55 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
   const conversaParada = conversaId != null && conversa.data != null && opcoes.data != null
     && !permitidos.includes(conversa.data.provedor)
 
+  const titulo = conversaId == null ? 'Nova conversa' : (conversa.data?.titulo ?? `Conversa ${conversaId}`)
+  // "na visão geral do painel" ou "vendo o plano #3": a parte antes do parêntese, sem o começo
+  const vendo = descricao?.split(' (')[0].replace('o usuário está ', '')
+
   return (
     <aside className={`chat${pagina ? ' pagina' : ''}`}>
       <div className="chat-cab">
-        <select className="campo" style={{ flex: 1, minWidth: 0 }} value={conversaId ?? ''}
-                onChange={(e) => setConversaId(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">Nova conversa</option>
-          {(conversas.data ?? []).map((c) => (
-            <option key={c.id} value={c.id}>{c.titulo ?? `Conversa ${c.id}`} ({c.provedor})</option>
-          ))}
-        </select>
-        {fechar && <button className="botao-sec" onClick={fechar} title="Fechar o chat">fechar</button>}
+        <div className="chat-titulo">
+          <h2>Treinador</h2>
+          <label className="chat-conversa">
+            <span className="so-leitor">Conversa</span>
+            <select value={conversaId ?? ''} onChange={(e) => setConversaId(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Nova conversa</option>
+              {(conversas.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>{c.titulo ?? `Conversa ${c.id}`} ({NOME_PROVEDOR[c.provedor] ?? c.provedor})</option>
+              ))}
+            </select>
+            <span aria-hidden="true">{titulo} · com {NOME_PROVEDOR[provedorAtual]}</span>
+            <IconeAbrir />
+          </label>
+        </div>
+        {conversaId != null && (
+          <button type="button" className="botao-icone" onClick={() => setConversaId(null)} aria-label="Nova conversa"
+                  title="Nova conversa"><IconeMais /></button>
+        )}
+        {fechar && (
+          <button type="button" className="botao-icone" onClick={fechar} aria-label="Fechar o chat" title="Fechar o chat">
+            <IconeFechar />
+          </button>
+        )}
       </div>
 
       <div className="chat-msgs">
         {conversaId == null && !enviar.isPending && (
-          <div className="fraco pequeno">
-            Pergunte sobre seus treinos, peça um plano ou conte como se sentiu. Os números vêm do banco;
-            a IA interpreta.
+          <div className="chat-inicio">
+            <p>Pergunte sobre seus treinos, peça um plano ou conte como se sentiu. Os números vêm do banco; a IA interpreta.</p>
+            <p className="fraco pequeno">
+              O treinador não substitui médico nem fisioterapeuta: com dor que piora ao correr, pare e procure um.
+            </p>
           </div>
         )}
         {mensagens.map((m, i) => <Mensagem key={i} m={m} />)}
         {enviar.isPending && (
           <>
             <Mensagem m={{ papel: 'user', texto: enviar.variables ?? '', ferramentas: null }} />
-            <div className="msg assistant fraco"><span className="pensando">{NOME_PROVEDOR[provedorAtual]} pensando</span></div>
+            <div className="msg assistant fraco">
+              <div className="msg-autor"><Logo tamanho={16} /> Treinador</div>
+              <span className="pensando">{NOME_PROVEDOR[provedorAtual]} pensando</span>
+            </div>
           </>
         )}
         {enviar.isError && <div className="erro-caixa">{enviar.error.message}</div>}
@@ -161,28 +191,29 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
         </div>
       ) : (
       <div className="chat-form">
-        {descricao && (
-          <label className="contexto-chat linha" style={{ gap: 6 }}>
+        {vendo && (
+          <label className="contexto-chat">
             <input type="checkbox" checked={usarContexto} onChange={(e) => setUsarContexto(e.target.checked)} />
-            mandar o que estou vendo ({descricao.split(' (')[0].replace('o usuário está ', '')})
+            <span>Mandar o que estou vendo · <b>{vendo}</b></span>
           </label>
         )}
-        <textarea className="campo" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={teclado}
-                  placeholder="Escreva... (Enter envia, Shift+Enter quebra linha)" />
-        <div className="linha entre">
-          {conversaId == null && permitidos.length > 1 ? (
-            <div className="abas">
-              {permitidos.map((p) => (
-                <button key={p} className={provedor === p ? 'ativa' : ''} onClick={() => setEscolhido(p)}>
-                  {NOME_PROVEDOR[p]}
-                </button>
-              ))}
-            </div>
-          ) : <span className="fraco pequeno">com {NOME_PROVEDOR[provedorAtual]}</span>}
-          <button className="botao" onClick={mandar} disabled={!texto.trim() || enviar.isPending || conversaParada}>
-            Enviar
+        <div className="chat-campo">
+          <textarea value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={teclado}
+                    aria-label="Mensagem" placeholder="Pergunte ou conte como se sentiu" />
+          <button type="button" className="chat-enviar" onClick={mandar} aria-label="Enviar" title="Enviar (Enter)"
+                  disabled={!texto.trim() || enviar.isPending || conversaParada}>
+            <IconeEnviar />
           </button>
         </div>
+        {conversaId == null && permitidos.length > 1 && (
+          <div className="abas pequenas" role="group" aria-label="Quem responde">
+            {permitidos.map((p) => (
+              <button key={p} type="button" className={provedor === p ? 'ativa' : ''} onClick={() => setEscolhido(p)}>
+                {NOME_PROVEDOR[p]}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       )}
     </aside>

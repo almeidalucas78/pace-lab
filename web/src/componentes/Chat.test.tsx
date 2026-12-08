@@ -43,7 +43,7 @@ async function digitarEEnviar(div: HTMLElement, texto: string) {
     setter.call(area, texto)
     area.dispatchEvent(new Event('input', { bubbles: true }))
   })
-  const botao = [...div.querySelectorAll('button')].find((b) => b.textContent === 'Enviar')!
+  const botao = div.querySelector<HTMLButtonElement>('button[aria-label="Enviar"]')!
   await act(async () => { botao.click() })
 }
 

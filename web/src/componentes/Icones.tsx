@@ -20,6 +20,9 @@ export const IconeConta = () => (
   <svg {...BASE}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5" /></svg>
 )
 export const IconeSeta = () => <svg {...BASE} width={16} height={16}><path d="M9 6l6 6-6 6" /></svg>
+export const IconeMais = () => <svg {...BASE} width={20} height={20}><path d="M12 5v14M5 12h14" /></svg>
+export const IconeEnviar = () => <svg {...BASE} width={20} height={20} strokeWidth={2}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+export const IconeAbrir = () => <svg {...BASE} width={14} height={14}><path d="M6 9l6 6 6-6" /></svg>
 export const IconeFechar = () => <svg {...BASE} width={18} height={18}><path d="M6 6l12 12M18 6L6 18" /></svg>
 
 /** Marca do Pace Lab: quadrado na cor da pista com a linha de evolução. */
