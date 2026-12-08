@@ -49,7 +49,7 @@ def normaliza_email(email: str) -> str:
 
 
 def pode_cadastrar(settings: Settings, email: str) -> bool:
-    """Cadastro fechado até a fase 12: só e-mails da lista CADASTRO_EMAILS."""
+    """Cadastro fechado até a fase 13: só e-mails da lista CADASTRO_EMAILS."""
     return normaliza_email(email) in settings.emails_cadastro
 
 
