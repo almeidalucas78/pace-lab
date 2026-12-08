@@ -1,62 +1,79 @@
-import type { Semana } from '../api/tipos'
+import type { EstadoFaixa } from '../api/tipos'
 import { dataExtenso, numero } from '../util/formato'
 import { escalaRedonda } from './BarraFaixa'
 
 const ALTURA = 200
-const SEM_FAIXA = new Set(['aprendendo', 'em_andamento'])
+const SEM_FAIXA = new Set<EstadoFaixa>(['aprendendo', 'em_andamento'])
+
+export interface BarraSemana {
+  /** segunda-feira da semana (AAAA-MM-DD) */
+  semana: string
+  feito: number
+  /** feito mais o que falta do plano; maior que o feito desenha o tracejado */
+  previsto?: number
+  faixa: EstadoFaixa
+  /** semana sobre a média das 4 anteriores, mostrada embaixo quando `proporcoes` */
+  proporcao?: number | null
+}
+
+/** "11 de 12 semanas sem passar da faixa": conta só as semanas que já têm faixa. */
+export function resumoFaixas(barras: BarraSemana[]): { dentro: number; total: number } {
+  const com = barras.filter((b) => !SEM_FAIXA.has(b.faixa))
+  return { dentro: com.filter((b) => b.faixa === 'na_faixa' || b.faixa === 'abaixo').length, total: com.length }
+}
 
 /** Rótulo do eixo: o mês aparece na primeira semana e quando ele muda ("14 set", "21", "28", "5 out"). */
-function rotuloX(semanas: Semana[], i: number): string {
-  const mes = semanas[i].semana.slice(5, 7)
-  const novo = i === 0 || semanas[i - 1].semana.slice(5, 7) !== mes
-  return novo ? dataExtenso(semanas[i].semana, false) : String(Number(semanas[i].semana.slice(8, 10)))
+function rotuloX(barras: BarraSemana[], i: number): string {
+  const mes = barras[i].semana.slice(5, 7)
+  const novo = i === 0 || barras[i - 1].semana.slice(5, 7) !== mes
+  return novo ? dataExtenso(barras[i].semana, false) : String(Number(barras[i].semana.slice(8, 10)))
 }
 
 /**
- * Km de corrida por semana, com a faixa desta semana atrás das barras. A cor da barra diz o estado da semana
- * em relação às 4 anteriores; a semana atual mostra o feito sólido e o previsto do plano tracejado.
+ * Km de corrida por semana com a faixa atrás das barras. A cor da barra diz o estado da semana contra as 4
+ * anteriores; semana com plano pela frente mostra o feito sólido dentro do previsto tracejado.
  */
-export function GraficoSemanasFaixa({ semanas, atual }: {
-  semanas: Semana[]
-  /** semana corrente: previsto (feito + o que falta do plano) e a faixa, de /api/indicadores */
-  atual?: { semana: string; previsto: number; minimo: number | null; maximo: number | null }
+export function GraficoSemanasFaixa({ barras, faixa, rotulo, chamada, proporcoes = false }: {
+  barras: BarraSemana[]
+  /** faixa desta semana em km, desenhada atrás das barras */
+  faixa?: [number, number] | null
+  rotulo: string
+  chamada: string
+  proporcoes?: boolean
 }) {
-  const maior = Math.max(...semanas.map((s) => s.km), atual?.previsto ?? 0, atual?.maximo ?? 0)
+  const maior = Math.max(...barras.map((b) => Math.max(b.feito, b.previsto ?? 0)), faixa?.[1] ?? 0)
   const escala = escalaRedonda(maior * 1.1)
   const topo = escala[escala.length - 1]
   const px = (v: number) => (ALTURA * v) / topo
-  const faixa = atual?.minimo != null && atual.maximo != null ? [atual.minimo, atual.maximo] : null
-  const fechadas = semanas.filter((s) => s.semana !== atual?.semana && !SEM_FAIXA.has(s.faixa))
-  const semPassar = fechadas.filter((s) => s.faixa === 'na_faixa' || s.faixa === 'abaixo').length
+  const temPlano = barras.some((b) => (b.previsto ?? 0) > b.feito)
   return (
     <div className="pilha" style={{ gap: 14 }}>
       <div className="pilha" style={{ gap: 4 }}>
-        <span className="rotulo">Corrida por semana · {semanas.length} semanas</span>
-        <span className="cartao-chamada">
-          {fechadas.length ? `${semPassar} de ${fechadas.length} semanas sem passar da faixa` : 'Aprendendo seu ritmo'}
-        </span>
+        <span className="rotulo">{rotulo}</span>
+        <span className="cartao-chamada">{chamada}</span>
       </div>
       <div className="semanas-faixa" role="img"
-           aria-label={semanas.map((s) => `${dataExtenso(s.semana, false)}: ${numero(s.km, 1)} km`).join('; ')}>
+           aria-label={barras.map((b) => `${dataExtenso(b.semana, false)}: ${numero(b.previsto ?? b.feito, 1)} km`).join('; ')}>
         <div className="semanas-faixa-area">
           {faixa && (
             <div className="semanas-faixa-banda" style={{ bottom: px(faixa[0]), height: px(faixa[1] - faixa[0]) }} />
           )}
           <div className="semanas-faixa-base" />
           <div className="semanas-faixa-barras">
-            {semanas.map((s) => {
-              const ehAtual = s.semana === atual?.semana
-              const total = ehAtual ? Math.max(atual.previsto, s.km) : s.km
+            {barras.map((b) => {
+              const planejada = (b.previsto ?? 0) > b.feito
+              const total = planejada ? b.previsto! : b.feito
               return (
-                <div key={s.semana} className="semana-col"
-                     title={`Semana de ${dataExtenso(s.semana, false)}: ${numero(s.km, 1)} km em ${s.treinos} treino(s)`}>
-                  <span className={ehAtual ? 'tinta-bom' : ''}>{numero(total)}</span>
-                  {ehAtual ? (
+                <div key={b.semana} className="semana-col"
+                     title={`Semana de ${dataExtenso(b.semana, false)}: ${numero(b.feito, 1)} km feitos${
+                       planejada ? `, ${numero(total, 1)} km previstos` : ''}`}>
+                  <span className={planejada ? 'tinta-bom' : ''}>{numero(total)}</span>
+                  {planejada ? (
                     <div className="semana-barra atual" style={{ height: px(total) }}>
-                      <div style={{ height: px(s.km) }} />
+                      {b.feito > 0 && <div style={{ height: px(b.feito) }} />}
                     </div>
                   ) : (
-                    <div className={`semana-barra ${s.faixa}`} style={{ height: px(s.km) }} />
+                    <div className={`semana-barra ${b.faixa}`} style={{ height: px(b.feito) }} />
                   )}
                 </div>
               )
@@ -68,15 +85,25 @@ export function GraficoSemanasFaixa({ semanas, atual }: {
         ))}
       </div>
       <div className="semanas-faixa-x" aria-hidden="true">
-        {semanas.map((s, i) => <span key={s.semana}>{rotuloX(semanas, i)}</span>)}
+        {barras.map((b, i) => <span key={b.semana}>{rotuloX(barras, i)}</span>)}
       </div>
+      {proporcoes && (
+        <div className="semanas-faixa-x proporcoes">
+          {barras.map((b) => (
+            <span key={b.semana} className={b.faixa === 'fora_da_faixa' ? 'tinta-ruim' : b.faixa === 'no_limite' ? 'tinta-atencao' : 'tinta-bom'}>
+              {b.proporcao != null ? numero(b.proporcao, 2) : '-'}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="legenda">
         <span><span className="amostra barra" />na faixa</span>
         <span><span className="amostra abaixo" />abaixo da faixa</span>
         <span><span className="amostra atencao" />no limite</span>
         <span><span className="amostra ruim" />fora da faixa</span>
-        {atual && <span><span className="amostra planejado" />planejado</span>}
+        {temPlano && <span><span className="amostra planejado" />planejado</span>}
         {faixa && <span><span className="amostra faixa" />faixa desta semana: {numero(faixa[0])} a {numero(faixa[1])} km</span>}
+        {proporcoes && <span>número de baixo: semana ÷ média das 4 anteriores</span>}
       </div>
     </div>
   )

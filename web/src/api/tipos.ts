@@ -237,6 +237,11 @@ export interface Aderencia {
     no_alvo: number
     km_planejados: number
     km_feitos: number
+    /** só corrida, como a faixa: feito e feito mais o que falta do plano */
+    km_corrida_feitos: number
+    km_corrida_previstos: number
+    proporcao: number | null
+    faixa: EstadoFaixa
   }[]
   sessoes: LinhaAderencia[]
   extras: { treino_id: number; dia: string; esporte: Esporte; nome: string | null; distancia_km: number | null }[]

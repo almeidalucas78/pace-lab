@@ -339,7 +339,8 @@ def plano_atual(plano_id: PlanoId = None) -> dict:
 @ferramenta(
     "Aderência ao plano: para cada sessão, se foi feita (no dia ou em dia vizinho), perdida, futura ou "
     "cancelada, comparando distância, duração, ritmo e zona de FC com as metas; treinos extras; resumo "
-    "por semana."
+    "por semana, com os km de corrida previstos e a faixa de cada semana (proporção sobre a média das 4 "
+    "anteriores; semanas futuras contam o planejado)."
 )
 def aderencia_plano(plano_id: PlanoId = None) -> dict:
     with session_scope() as s:

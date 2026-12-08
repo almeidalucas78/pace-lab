@@ -1,21 +1,21 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import {
   useAderenciaAtiva, useCargaAtual, useIndicadores, usePlanoAtivo, useSemanas, useSerieCarga, useTreino, useTreinos,
 } from '../api/consultas'
-import type { CargaAtual, EstadoForma, Indicadores, Plano, ResumoTreino } from '../api/tipos'
+import type { CargaAtual, EstadoForma, Indicadores, Plano, ResumoTreino, Semana } from '../api/tipos'
 import { BarraFaixa } from '../componentes/BarraFaixa'
 import { BarraZonas } from '../componentes/BarraZonas'
 import { CabecalhoEstado } from '../componentes/CabecalhoEstado'
 import { Estado } from '../componentes/Estado'
 import { EtiquetaFaixa } from '../componentes/Etiquetas'
 import { GraficoNoventaDias } from '../componentes/GraficoNoventaDias'
-import { GraficoSemanasFaixa } from '../componentes/GraficoSemanasFaixa'
+import { GraficoSemanasFaixa, resumoFaixas } from '../componentes/GraficoSemanasFaixa'
 import { IconeSeta } from '../componentes/Icones'
 import { ListaSemana, resumoDaSemana } from '../componentes/ListaSemana'
 import { MedidorForma } from '../componentes/MedidorForma'
 import { hojeLocal } from '../componentes/SemanasPlano'
-import { useAbrirChat, useDescreverPagina } from '../contexto'
+import { useDescreverPagina, useFalarNoChat } from '../contexto'
 import { dataExtenso, duracao, hora, numero, variacao } from '../util/formato'
 
 /** O que cada estado da forma sugere para hoje (os mesmos nomes do prompt da IA). */
@@ -38,16 +38,10 @@ function Mini({ rotulo, valor, detalhe }: { rotulo: string; valor: string; detal
 }
 
 function Cabecalho({ ind, carga }: { ind: Indicadores | undefined; carga: CargaAtual | undefined }) {
-  const abrirChat = useAbrirChat()
-  const navegar = useNavigate()
+  const falar = useFalarNoChat()
   const forma = ind?.forma
   const antes = carga?.ha_7_dias
   const fadiga = forma && antes ? (forma.fadiga < antes.fadiga ? 'caindo' : 'subindo') : null
-  const falar = () => {
-    // no celular o chat é uma tela; no PC abre ao lado
-    if (window.matchMedia('(max-width: 720px)').matches) navegar('/chat')
-    else abrirChat()
-  }
   return (
     <CabecalhoEstado
       contexto={`Visão geral · ${dataExtenso(ind?.dia ?? hojeLocal())}`}
@@ -171,6 +165,20 @@ function UltimaCorrida({ t }: { t: ResumoTreino }) {
   )
 }
 
+function SemanasCorrida({ semanas, atual }: { semanas: Semana[]; atual: Indicadores['semana_km'] | undefined }) {
+  const barras = semanas.map((s) => ({
+    semana: s.semana, feito: s.km, faixa: s.faixa,
+    previsto: s.semana === atual?.semana ? atual.previsto : undefined,
+  }))
+  // a semana atual não conta: ainda está em andamento
+  const { dentro, total } = resumoFaixas(barras.filter((b) => b.semana !== atual?.semana))
+  const faixa = atual?.minimo != null && atual.maximo != null ? [atual.minimo, atual.maximo] as [number, number] : null
+  return (
+    <GraficoSemanasFaixa barras={barras} faixa={faixa} rotulo={`Corrida por semana · ${semanas.length} semanas`}
+                         chamada={total ? `${dentro} de ${total} semanas sem passar da faixa` : 'Aprendendo seu ritmo'} />
+  )
+}
+
 export function VisaoGeral() {
   useDescreverPagina('o usuário está na visão geral do painel (forma do dia, faixa da semana, carga de 7 dias, '
     + 'últimos 90 dias, corrida por semana, última corrida e a semana do plano)')
@@ -214,7 +222,7 @@ export function VisaoGeral() {
         <div className="largo">
           <section className="cartao">
             <Estado consulta={semanas}>
-              {(d) => <GraficoSemanasFaixa semanas={d} atual={semanaKm} />}
+              {(d) => <SemanasCorrida semanas={d} atual={semanaKm} />}
             </Estado>
           </section>
         </div>

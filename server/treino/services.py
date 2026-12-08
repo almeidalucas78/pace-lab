@@ -956,6 +956,51 @@ def link_plans_to_conversation(session: Session, conta: Conta, conversation_id: 
         p.conversation_id = conversation_id
 
 
+def _faixa_das_semanas(session: Session, conta: Conta, plan: TrainingPlan, rep: dict, today: date) -> None:
+    """Acrescenta a cada semana do relatório de aderência os km de corrida (feitos e previstos: feito mais o
+    que falta do plano) e a faixa contra as 4 semanas anteriores. As semanas futuras entram com o planejado,
+    e cada uma serve de base para as seguintes, como o plano foi pensado (decisão 2 da fase 10)."""
+    tz = conta.tz
+    semanas = rep["semanas"]
+    if not semanas:
+        return
+    seg0 = date.fromisoformat(semanas[0]["semana"])
+    since = datetime.combine(seg0 - timedelta(weeks=SEMANAS_BASE), datetime.min.time(), tzinfo=tz)
+    km: dict[date, float] = defaultdict(float)
+    for a in session.scalars(
+        select(Activity).where(
+            _meus(conta), Activity.sport == "run", Activity.start_utc >= since, Activity.possible_duplicate_of.is_(None)
+        )
+    ):
+        d = a.start_utc.astimezone(tz).date()
+        if d <= today:
+            km[d - timedelta(days=d.weekday())] += (a.distance_m or 0) / 1000
+    alvo = {s.id: s.target_distance_km or 0.0 for s in plan.sessions if s.sport == "run"}
+    falta: dict[date, float] = defaultdict(float)
+    for linha in rep["sessoes"]:
+        if linha["status"] in ("futura", "pendente_hoje") and linha["sessao_id"] in alvo:
+            d = date.fromisoformat(linha["dia"])
+            falta[d - timedelta(days=d.weekday())] += alvo[linha["sessao_id"]]
+    valores = [km[seg0 - timedelta(weeks=i)] for i in range(SEMANAS_BASE, 0, -1)]
+    primeira = _primeira_corrida(session, conta)
+    for w in semanas:
+        seg = date.fromisoformat(w["semana"])
+        f = faixa(
+            valores[-SEMANAS_BASE:],
+            km[seg],
+            falta[seg],
+            historico_suficiente=_tem_historico(primeira, seg),
+            em_andamento=seg <= today <= seg + timedelta(days=6),
+        )
+        valores.append(f.previsto)
+        w.update(
+            km_corrida_feitos=round(f.feito, 1),
+            km_corrida_previstos=round(f.previsto, 1),
+            proporcao=f.proporcao,
+            faixa=f.estado,
+        )
+
+
 def plan_adherence(session: Session, conta: Conta, plan_id: int | None = None, today: date | None = None) -> dict:
     plan = get_plan(session, conta, plan_id)
     tz = conta.tz
@@ -999,7 +1044,9 @@ def plan_adherence(session: Session, conta: Conta, plan_id: int | None = None, t
         )
         for s in plan.sessions
     ]
-    rep = aderencia(sessoes, treinos, plan.start_date, plan.end_date, today or datetime.now(tz).date())
+    today = today or datetime.now(tz).date()
+    rep = aderencia(sessoes, treinos, plan.start_date, plan.end_date, today)
+    _faixa_das_semanas(session, conta, plan, rep, today)
     _, origem = resolve_fc_max(session, conta)
     out = {"plano": plan_dict(plan, conta, with_sessions=False), **rep}
     if origem == "estimada":
