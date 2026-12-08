@@ -42,7 +42,7 @@ Cada etapa é uma issue da milestone "Fase 10" (número entre parênteses) e um 
 6. [x] **Chat, visual** (#76): bolhas, etiquetas "consultou", campo de mensagem e aviso de saúde, no PC (lateral) e no celular (tela cheia).
 7. [x] **Chat, proposta** (#77): ferramenta `propor_mudancas`, rota para aplicar ou descartar, cartão com a faixa antes e depois (decisão 5). Testes: a proposta não grava nada até **Salvar**; outra conta não aplica.
 8. [x] **Treinos e Treino** (#78): lista com abas por esporte; treino com mapa, gráficos ao longo do treino, parciais e zonas no estilo novo.
-9. [ ] **Conta, Entrar e Conectar app** (#79): telas derivadas do estilo.
+9. [x] **Conta, Entrar e Conectar app** (#79): telas derivadas do estilo.
 10. [ ] **Entrega** (#80): APK novo publicado, crédito ao Inlane no README, prints novos nas docs, `/design-sync` refeito com o visual novo (publicar no artifact só com o ok do usuário).
 
 ## Critério de pronto

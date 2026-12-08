@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { useState } from 'react'
 import { api } from '../api/cliente'
+import { CabecalhoEstado } from '../componentes/CabecalhoEstado'
 import { Estado } from '../componentes/Estado'
 
 interface ConfigPainel { url_celular: string | null }
@@ -25,11 +26,9 @@ export function Conectar() {
   }
 
   return (
-    <div className="pilha" style={{ maxWidth: 640 }}>
-      <div>
-        <h1>Conectar celular</h1>
-        <p className="subtitulo">Abra o Pace Lab no celular sem digitar o endereço.</p>
-      </div>
+    <div className="pilha" style={{ gap: 20, maxWidth: 760 }}>
+      <CabecalhoEstado contexto="Conectar app" palavra="No celular"
+                       resumo="Abra o Pace Lab no celular sem digitar o endereço." />
       <Estado consulta={config}>
         {(c) => !c.url_celular ? (
           <div className="cartao pilha">
@@ -41,12 +40,12 @@ export function Conectar() {
           </div>
         ) : (
           <div className="cartao pilha">
-            <ol style={{ margin: 0, paddingLeft: 20 }}>
-              <li>No celular, ligue o Tailscale.</li>
-              <li><strong>Navegador:</strong> leia o QR, abra o link e entre com a sua conta (dá para instalar pelo menu ⋮ do Chrome).</li>
-              <li><strong>App Android:</strong> na tela de entrar do app, use o endereço abaixo.</li>
+            <ol className="passos">
+              <li><span>No celular, ligue o Tailscale.</span></li>
+              <li><span><strong>Navegador:</strong> leia o QR, abra o link e entre com a sua conta (dá para instalar pelo menu ⋮ do Chrome).</span></li>
+              <li><span><strong>App Android:</strong> na tela de entrar do app, use o endereço abaixo.</span></li>
             </ol>
-            <div className="fraco pequeno">Endereço: {c.url_celular}</div>
+            <div className="mini"><span className="mini-rotulo">Endereço</span><span className="endereco">{c.url_celular}</span></div>
             {qr ? (
               <div className="pilha" style={{ alignItems: 'center' }}>
                 <img src={qr} alt="QR code para abrir o Pace Lab no celular" width={320} height={320}
