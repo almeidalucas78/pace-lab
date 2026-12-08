@@ -30,7 +30,7 @@ Visão de como o sistema é montado hoje e como ele cresce. As decisões por tr�
 - **Entrada:** o Funnel publica só a porta 443; o SSH só responde na tailnet. A API não abre porta para fora do servidor.
 - **Imagem:** montada e testada no GitHub Actions e guardada no GHCR (`ghcr.io/almeidalucas78/pace-lab`); o `deploy.sh` troca a versão, confere e volta para a anterior se falhar (ADR 0020).
 - **Backup:** `pg_dump` diário criptografado com a chave pública do age; a privada fica só no PC do dono (ADR 0019).
-- **IA:** no servidor, só o Gemini (chave do dono). O Claude (assinatura do Claude Code) e o MCP rodam no PC, ainda sobre o banco local; ligar o PC ao servidor fica para a fase 10.
+- **IA:** no servidor, só o Gemini (chave do dono). O Claude (assinatura do Claude Code) e o MCP rodam no PC, ainda sobre o banco local; ligar o PC ao servidor fica para a fase 11.
 - **PC:** `treino servico` e o `iniciar-treino.bat` sobem uma cópia local com SQLite, só para desenvolvimento.
 
 ## Camadas
@@ -123,10 +123,10 @@ Pastas: `server/` (Python), `web/` (painel), `android/` (app), `scripts/`. Todo 
 | Hoje | Quando crescer |
 |---|---|
 | Um servidor A1 com API e Postgres no Docker Compose | Banco gerenciado ou réplica; mais de um processo da API (o limite de tentativas de login vai para o banco) |
-| Endereço `*.ts.net` pelo Tailscale Funnel | Domínio próprio com Caddy e certificado gratuito (fase 12, ADR 0015) |
-| Cadastro fechado por `CADASTRO_EMAILS` | Cadastro aberto, com termo e exportar ou apagar a conta (LGPD, fase 12) |
-| Chat no servidor só com o Gemini do dono | Provedor por conta e Claude pelo desktop (fase 10) |
-| MCP por stdio no PC, sobre o banco local | MCP via HTTP com OAuth no servidor, como conector no claude.ai (fase 12) |
+| Endereço `*.ts.net` pelo Tailscale Funnel | Domínio próprio com Caddy e certificado gratuito (fase 13, ADR 0015) |
+| Cadastro fechado por `CADASTRO_EMAILS` | Cadastro aberto, com termo e exportar ou apagar a conta (LGPD, fase 13) |
+| Chat no servidor só com o Gemini do dono | Provedor por conta e Claude pelo desktop (fase 11) |
+| MCP por stdio no PC, sobre o banco local | MCP via HTTP com OAuth no servidor, como conector no claude.ai (fase 13) |
 | APK publicado à mão no servidor | Build do Android no CI (#18) |
 
 Pontos de atenção quando o volume crescer:

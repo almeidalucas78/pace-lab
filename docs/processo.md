@@ -54,4 +54,4 @@ fase no ROADMAP → plano (docs/fases/fase-N.md) → milestone e issues no GitHu
 
 ## Versões
 
-Versão `0.F.Z`: `F` é a última fase concluída, `Z` sobe em correções entre fases. A `1.0.0` fica para quando o app for usado por outras pessoas (fase 12).
+Versão `0.F.Z`: `F` é a última fase concluída, `Z` sobe em correções entre fases. A `1.0.0` fica para quando o app for usado por outras pessoas (fase 13).

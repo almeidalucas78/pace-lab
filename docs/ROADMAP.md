@@ -15,9 +15,12 @@ Status: ⬜ não iniciada · 📝 planejada · 🚧 em andamento · ✅ concluí
 | 7 | Pace Lab como app Android lendo o Samsung Health (com GPS) | ✅ ([plano](fases/fase-7.md)) |
 | 8 | Fundação de engenharia: CI, processo no GitHub, qualidade, segurança e documentação para qualquer IA | ✅ ([plano](fases/fase-8.md)) |
 | 9 | Nuvem com contas: Oracle, Postgres, login com Google, app Android enviando ao servidor, deploy automático | ✅ ([plano](fases/fase-9.md)) |
-| 10 | Pace Lab Desktop (Electron) com IA: provedores, IA local, Claude pela assinatura | ⬜ |
-| 11 | Musculação (Hevy) | ⬜ |
-| 12 | Abrir para outras pessoas: conector MCP com OAuth, LGPD, cadastro | ⬜ |
+| 10 | Painel redesenhado: visual novo, faixa da semana e proposta da IA no chat | 🚧 ([plano](fases/fase-10.md)) |
+| 11 | Pace Lab Desktop (Electron) com IA: provedores, IA local, Claude pela assinatura | ⬜ |
+| 12 | Musculação (Hevy) | ⬜ |
+| 13 | Abrir para outras pessoas: conector MCP com OAuth, LGPD, cadastro | ⬜ |
+
+Em 08/12/2026 o redesenho do painel entrou como fase 10 e as fases seguintes andaram um número: Desktop era a 10, musculação a 11 e abertura a 12. ADRs e planos fechados antes dessa data usam a numeração antiga.
 
 ## Fase 1: histórico do Strava ✅
 Importador do export (pasta ou .zip, idempotente; GPX, TCX, FIT, JSON); parciais por km; limpeza de FC; alerta de FC colada na cadência; zonas por % da FC máxima; TRIMP de Edwards; fitness (42 dias), fadiga (7 dias) e forma; duplicatas; CLI e API com token. Validado com o export real (359 atividades).
@@ -46,21 +49,24 @@ Repositório limpo e público; pastas `server/`, `web/`, `android/`, `scripts/`;
 ## Fase 9: nuvem com contas ✅
 O Pace Lab mora num servidor da Oracle Always Free, ligado 24 h: API e painel num contêiner, Postgres em outro, endereço público pelo Tailscale Funnel. Contas com senha e Google, dados separados por conta, os dados do PC copiados e conferidos, app Android com login enviando direto ao servidor, chat com o Gemini, backup diário criptografado e deploy automático ao criar uma versão. O PC ficou para desenvolvimento. Detalhes em [fases/fase-9.md](fases/fase-9.md); guias em [servidor.md](servidor.md) e [celular.md](celular.md).
 
-**Pendências:** build do Android no CI (#18, fase 10); Claude e MCP do PC ainda sobre o banco local (fase 10); `services.py` passou de 800 linhas e deve virar pacote `services/`.
+**Pendências:** build do Android no CI (#18, fase 11); Claude e MCP do PC ainda sobre o banco local (fase 11); `services.py` passou de 800 linhas e deve virar pacote `services/`.
 
-## Fase 10: Pace Lab Desktop com IA ⬜
+## Fase 10: painel redesenhado 🚧
+Visual novo desenhado no Claude Design (paleta Noite índigo, fontes Krona One e Sora), inspirado no conceito Inlane, de Javier Vargas (Behance). Cada tela abre com uma palavra de estado; faixa da semana (km e carga contra a média das 4 semanas anteriores) e estado da forma calculados no servidor; proposta da IA no chat como cartão com **Salvar no plano**. Detalhes em [fases/fase-10.md](fases/fase-10.md).
+
+## Fase 11: Pace Lab Desktop com IA ⬜
 Programa para Windows em Electron (mesmo painel React, login) onde fica a IA para analisar e planejar:
 - Tela de provedores no estilo do 9router: Gemini (chave grátis), "compatível com OpenAI" (endereço + chave + modelo), local (Ollama/LM Studio, detectado no PC), com teste de conexão, lista de modelos e ordem de reserva; chaves criptografadas.
 - Claude pela assinatura (Agent SDK em TypeScript com o login do Claude Code do PC) só na versão do próprio usuário: a documentação proíbe oferecer o login do claude.ai a outras pessoas.
-- Botão **"Conectar ao Claude"** (aceito em 11/11/2026): gera uma extensão do Claude Desktop (`.mcpb`, servidor MCP local com o login da pessoa) e abre a instalação; a pessoa conversa no Claude Desktop, na assinatura dela, com as ferramentas do Pace Lab. Permitido, porque é o app oficial usando uma extensão. Não funciona no celular (lá, conector remoto com OAuth, fase 12); extensões fora do diretório não se atualizam sozinhas.
+- Botão **"Conectar ao Claude"** (aceito em 11/11/2026): gera uma extensão do Claude Desktop (`.mcpb`, servidor MCP local com o login da pessoa) e abre a instalação; a pessoa conversa no Claude Desktop, na assinatura dela, com as ferramentas do Pace Lab. Permitido, porque é o app oficial usando uma extensão. Não funciona no celular (lá, conector remoto com OAuth, fase 13); extensões fora do diretório não se atualizam sozinhas.
 - Conjunto fixo de perguntas de teste para comparar modelos (gpt-oss-20b, Gemma 4 26B-A4B, Qwen3.5-9B contra o Gemini). A placa do PC é uma RX 9060 XT de 16 GB; no Windows o Ollama usa Vulkan ou ROCm 7.1 (a testar).
 - Sem treinar modelo próprio; num servidor sem placa de vídeo modelo local não roda com qualidade.
 - Instalador com ícone; programas sem assinatura digital mostram aviso do Windows (a conferir).
 
-## Fase 11: musculação ⬜
+## Fase 12: musculação ⬜
 Decidido em 11/11/2026: continuar no Hevy e usar o export CSV dele (grátis), compartilhado com o app Android, que envia ao servidor; séries do Hevy juntadas à musculação do relógio no mesmo horário. Já guardados: 59 treinos do Hevy (25/05 a 26/10/2026, 1.005 séries) em `extra["detalhe_bruto"]`. Pendente: confirmar colunas e unidade do peso (provável kg) num CSV real. Tabela de séries, nomes em português e grupo muscular, volume, 1RM estimado e evolução; páginas e ferramentas da IA. Automático só com o Hevy Pro (API).
 
-## Fase 12: abrir para outras pessoas ⬜
+## Fase 13: abrir para outras pessoas ⬜
 Conector MCP com OAuth (o app do Claude da pessoa usando o Pace Lab, permitido até no plano grátis do Claude com 1 conector), LGPD (consentimento, política de privacidade, exportar e apagar conta), cadastro e convites, domínio próprio, Play Protect e verificação de desenvolvedor do Google.
 
 ## Direção futura: app para outras pessoas
@@ -82,6 +88,6 @@ Desde a fase 8, pendências novas viram issues no GitHub (label `tipo: validaç�
 - [x] **Gemini:** testado com a chave real em 28/10/2026 (último treino e aderência). Nesse dia o `gemini-3.8-flash` estava sobrecarregado (503/504, até 2 min por resposta); o `gemini-3.6-flash` respondeu em cerca de 3 s e virou reserva automática.
 - [ ] **agy:** conferir se o arquivo de MCP é `~/.gemini/config/mcp_config.json` (fontes citam também `~/.gemini/antigravity-cli/mcp_config.json`).
 - [x] ~~**Plano de teste:** "Teste de aderencia" (id 1) ficou ativo no banco real.~~ Substituído pelo primeiro plano de verdade (07/12/2026).
-- [ ] **Musculação (fase 11):** peso do Hevy em kg? Valores de 2 a 180. Decidir como guardar os sets.
+- [ ] **Musculação (fase 12):** peso do Hevy em kg? Valores de 2 a 180. Decidir como guardar os sets.
 - [ ] **Play Protect (app Android):** na atualização pelo próprio app (11/11/2026) o Play Protect mostrou aviso de segurança e bloqueou, com opção de instalar mesmo assim; o usuário instalou e funcionou. Por enquanto não é problema. Verificar no futuro: registrar o app na conta gratuita de distribuição limitada do Google (verificação de desenvolvedor) e ver se o aviso some; obrigatório para o app ir a outras pessoas.
 - [x] TCX do Watch 7, leitor de FIT e notificação do Windows validados (27/10/2026).
