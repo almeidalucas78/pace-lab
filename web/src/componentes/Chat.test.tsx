@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { salvarToken } from '../api/cliente'
 import { ProvedorContexto } from '../contexto'
-import { Chat } from './Chat'
+import { Chat, limparEmojis } from './Chat'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -179,5 +179,13 @@ describe('chat no Chrome', () => {
     expect(div.querySelector('strong')?.textContent).toBe('negrito') // o resto do Markdown continua
     expect(div.querySelector('img')).toBeNull()
     expect(div.innerHTML).not.toContain('fora.exemplo')
+  })
+})
+
+describe('limparEmojis', () => {
+  it('troca marcas de item por lista e tira outros códigos, sem mexer em ritmos', () => {
+    const t = 'Ajustei: :bullet_point: **Estrutura:** :check_mark: Terça: 4:40/km :check_mark: Sexta :fire:'
+    expect(limparEmojis(t)).toBe('Ajustei:\n- **Estrutura:**\n- Terça: 4:40/km\n- Sexta ')
+    expect(limparEmojis('ritmo 5:30/km e Z2: leve')).toBe('ritmo 5:30/km e Z2: leve')
   })
 })

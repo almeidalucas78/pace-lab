@@ -18,10 +18,13 @@ const treino = {
 }
 const dia = (d: string) => ({ dia: d, carga: 10, fitness: 23.7, fadiga: 10.4, forma: 12.3 })
 const sessoes = [
-  { id: 1, dia: '2026-10-19', dia_semana: 'seg', esporte: 'run', tipo: 'rodagem', distancia_km: 6, zona_fc: 'z2' },
+  { id: 1, dia: '2026-10-19', dia_semana: 'seg', esporte: 'run', tipo: 'rodagem', distancia_km: 6, zona_fc: 'z2',
+    descricao: '10 min leve + 4 km em Z2 + 4 acelerações', notas: 'Constrói base aeróbica sem cansar.' },
   { id: 2, dia: '2026-10-21', dia_semana: 'qua', esporte: 'rest', tipo: 'descanso' },
+  { id: 3, dia: '2026-10-23', dia_semana: 'sex', esporte: 'strength', tipo: 'musculacao' },
 ]
-const plano = { id: 1, titulo: 'Teste', inicio: '2026-10-19', fim: '2026-10-25', status: 'ativo', criado: '2026-10-28T22:00-03:00', sessoes }
+const plano = { id: 1, titulo: 'Teste', objetivo: '5 km em 25 min', notas: 'Segunda é rodagem leve; sexta, musculação.',
+  inicio: '2026-10-19', fim: '2026-10-25', status: 'ativo', criado: '2026-10-28T22:00-03:00', sessoes }
 const aderencia = {
   plano, resumo: { sessoes_vencidas: 1, feitas: 1, perdidas: 0, pct_feitas: 100, feitas_no_alvo: 0, futuras: 0, extras: 1 },
   semanas: [{ semana: '2026-10-19', planejadas: 1, feitas: 1, perdidas: 0, no_alvo: 0, km_planejados: 6, km_feitos: 10 }],
@@ -212,5 +215,21 @@ describe('páginas', { timeout: 30_000 }, () => {
     expect(txt).toContain('Feita em outro dia')
     expect(txt).toContain('fora do alvo')
     expect(txt).toContain('extra: Perna')
+    expect(txt).toContain('Objetivo5 km em 25 min')
+    expect(txt).toContain('Como funcionaSegunda é rodagem leve')
+    expect(txt).not.toContain('MusculaçãoMusculação') // tipo e esporte iguais aparecem uma vez só
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+    const sessao = [...document.querySelectorAll('button.dia-plano')].find((b) => b.textContent?.includes('Rodagem'))!
+    await act(async () => { (sessao as HTMLButtonElement).click() })
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    const detalhe = document.querySelector('[role="dialog"]')!
+    expect(detalhe.textContent).toContain('Para que serveConstrói base aeróbica')
+    expect([...detalhe.querySelectorAll('ol li')].map((li) => li.textContent)).toEqual(
+      ['10 min leve', '4 km em Z2', '4 acelerações'])
+    expect(detalhe.textContent).toContain('Z2: 128 a 149 bpm')
+    expect(detalhe.textContent).toContain('distância: 10 km de 6 km')
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 })

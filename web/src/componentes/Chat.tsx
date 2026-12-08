@@ -8,13 +8,13 @@ import type { Conversa, MensagemChat, ProvedorIA, RespostaChat } from '../api/ti
 import { useContextoPagina } from '../contexto'
 
 // Ferramentas que gravam algo: depois delas, os dados da tela são recarregados.
-const GRAVAM = new Set(['salvar_plano', 'alterar_sessao', 'adicionar_sessao', 'arquivar_plano', 'registrar_sensacao'])
+const GRAVAM = new Set(['salvar_plano', 'alterar_plano', 'alterar_sessao', 'adicionar_sessao', 'arquivar_plano', 'registrar_sensacao'])
 
 const NOMES_FERRAMENTAS: Record<string, string> = {
   ultimo_treino: 'último treino', detalhe_treino: 'detalhe do treino', listar_treinos: 'lista de treinos',
   resumo_semanas: 'semanas', carga_atual: 'carga', perfil_atleta: 'perfil', registrar_sensacao: 'registrou sensação',
   ver_sensacoes: 'sensações', status_sincronizacao: 'sincronização', salvar_plano: 'salvou o plano',
-  plano_atual: 'plano', aderencia_plano: 'aderência', alterar_sessao: 'alterou sessão',
+  plano_atual: 'plano', aderencia_plano: 'aderência', alterar_plano: 'alterou o plano', alterar_sessao: 'alterou sessão',
   adicionar_sessao: 'acrescentou sessão', arquivar_plano: 'arquivou o plano', listar_planos: 'planos',
 }
 
@@ -25,10 +25,20 @@ const NOME_PROVEDOR: Record<ProvedorIA, string> = { claude: 'Claude', gemini: 'G
 // bloqueia imagens de fora; isto vale ainda no app, onde o painel roda sem ela.
 const SEM_IMAGENS = ['img']
 
+// O Gemini às vezes escreve códigos de emoji (":check_mark:", ":bullet_point:") no lugar de listas em Markdown.
+// Os que marcam item viram item de lista; os outros somem. Só pega nomes em letras minúsculas e "_" entre dois-pontos
+// com espaço ou começo de linha antes, então horários e ritmos (4:40/km) não são tocados.
+const MARCA_DE_ITEM = /(^|\s):(bullet_point|check_mark|white_check_mark|heavy_check_mark|check_mark_button|small_blue_diamond|small_orange_diamond|arrow_right|point_right|black_small_square|white_small_square):\s*/g
+const CODIGO_EMOJI = /(^|\s):[a-z]+(?:_[a-z]+)*:(?=\s|$)/g
+
+export function limparEmojis(texto: string): string {
+  return texto.replace(MARCA_DE_ITEM, '\n- ').replace(CODIGO_EMOJI, '$1').replace(/\n{3,}/g, '\n\n')
+}
+
 function Mensagem({ m }: { m: Pick<MensagemChat, 'papel' | 'texto' | 'ferramentas'> }) {
   return (
     <div className={`msg ${m.papel}`}>
-      {m.papel === 'assistant' ? <Markdown remarkPlugins={[remarkGfm]} disallowedElements={SEM_IMAGENS}>{m.texto}</Markdown> : m.texto}
+      {m.papel === 'assistant' ? <Markdown remarkPlugins={[remarkGfm]} disallowedElements={SEM_IMAGENS}>{limparEmojis(m.texto)}</Markdown> : m.texto}
       {m.ferramentas?.length ? (
         <div className="ferramentas">consultou: {m.ferramentas.map((f) => NOMES_FERRAMENTAS[f] ?? f).join(', ')}</div>
       ) : null}

@@ -197,6 +197,14 @@ def test_ferramentas_de_plano(db):
     assert {l["sessao_id"]: l["status"] for l in rep["sessoes"]}[sid] == "feita"
     assert executar("listar_planos", {})[0]["titulo"] == "Base 10 km"
 
+    # completar um plano já salvo: notas do plano (como funciona) e da sessão (para que serve)
+    p = executar("alterar_plano", {"notas": "Segunda leve, sexta forte.", "objetivo": "10 km em 55 min"})
+    assert p["notas"] == "Segunda leve, sexta forte." and p["objetivo"] == "10 km em 55 min" and "sessoes" not in p
+    assert executar("alterar_sessao", {"sessao_id": sid, "notas": "Base aeróbica."})["notas"] == "Base aeróbica."
+    assert "objetivo" not in executar("alterar_plano", {"limpar": ["objetivo"]})
+    assert executar("plano_atual", {})["titulo"] == "Base 10 km"  # título não informado continua
+    assert "erro" in executar("alterar_plano", {"plano_id": 999, "notas": "x"})
+
     assert "erro" in executar(
         "salvar_plano",
         {

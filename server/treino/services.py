@@ -782,6 +782,20 @@ def update_session(
     return _session_dict(s)
 
 
+def update_plan(session: Session, conta: Conta, plan_id: int | None, changes: dict) -> dict:
+    """Muda título, objetivo ou notas do plano (só os presentes em `changes`; None limpa objetivo e notas)."""
+    plan = get_plan(session, conta, plan_id)
+    for k, v in changes.items():
+        if k not in ("title", "goal", "notes"):
+            raise ValueError(f"campo desconhecido: {k}")
+        if k == "title" and not v:
+            raise ValueError("o plano precisa de um título")
+        setattr(plan, k, v)
+    plan.updated_utc = datetime.now(UTC)
+    session.flush()
+    return plan_dict(plan, conta, with_sessions=False)
+
+
 def archive_plan(session: Session, conta: Conta, plan_id: int | None) -> dict:
     """Encerra o plano sem apagar (fica no histórico). Sem plano ativo até salvar outro."""
     plan = get_plan(session, conta, plan_id)
