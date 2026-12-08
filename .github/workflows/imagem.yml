@@ -40,7 +40,7 @@ jobs:
       - name: Subir com o compose do servidor
         working-directory: infra/servidor
         run: |
-          printf 'POSTGRES_PASSWORD=senha-so-do-ci\nAPI_TOKEN=token-so-do-ci\nCADASTRO_EMAILS=ci@exemplo.com\n' > .env
+          printf 'POSTGRES_PASSWORD=senha-so-do-ci\nCADASTRO_EMAILS=ci@exemplo.com\n' > .env
           VERSAO=teste docker compose up -d
       - name: Conferir saúde, migrações, painel e login
         run: python3 infra/servidor/conferir.py http://127.0.0.1:8000

@@ -64,7 +64,7 @@ Para abrir de novo numa emergência (Tailscale fora do ar), rode o mesmo comando
 ## Subir o Pace Lab
 Feito em 29/11/2026 com a imagem `v0.9.0-alfa.1` (o deploy automático da etapa 10 repete estes passos).
 1. Pasta `/opt/pacelab` (dono `ubuntu`) com `compose.yaml` e `conferir.py` de `infra/servidor/`.
-2. `.env` com permissão 600, gerado no próprio servidor, sem passar segredos pelo PC: `POSTGRES_PASSWORD` e `API_TOKEN` com `openssl rand -hex`, `CADASTRO_EMAILS`, `TIMEZONE`, `NOTIFICACOES=false`, `IA_PROVEDOR=gemini`, `IA_PROVEDORES=gemini`, `GEMINI_API_KEY` (a mesma do PC, copiada direto de um `.env` para o outro, sem aparecer no terminal), `URL_PUBLICA` e `PAINEL_URL_CELULAR` com o endereço `https://<nome>.<tailnet>.ts.net` do servidor.
+2. `.env` com permissão 600, gerado no próprio servidor, sem passar segredos pelo PC: `POSTGRES_PASSWORD` com `openssl rand -hex`, `CADASTRO_EMAILS`, `TIMEZONE`, `NOTIFICACOES=false`, `IA_PROVEDOR=gemini`, `IA_PROVEDORES=gemini`, `GEMINI_API_KEY` (a mesma do PC, copiada direto de um `.env` para o outro, sem aparecer no terminal), `URL_PUBLICA` e `PAINEL_URL_CELULAR` com o endereço `https://<nome>.<tailnet>.ts.net` do servidor.
 3. Subir e conferir:
    ```bash
    cd /opt/pacelab && docker compose pull && docker compose up -d

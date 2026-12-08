@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -20,6 +21,8 @@ from . import senhas
 GOOGLE_AUTORIZACAO = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
 PENDENCIA_MIN = 10
+# Eventos de conta no registro do servidor (docker compose logs api); filho do logger do uvicorn para aparecer junto.
+log = logging.getLogger("uvicorn.error.conta")
 
 
 class ErroConta(Exception):
@@ -163,6 +166,7 @@ def renovar(s: Session, settings: Settings, token: str) -> Tokens | None:
     if linha.revoked_utc is not None:
         if linha.revoked_reason == "renovada":
             _revogar_familia(s, linha.family, "reuso")
+            log.warning("conta: reuso de token de renovação, sessões do aparelho derrubadas usuario=%s", linha.user_id)
         return None
     if linha.refresh_expires_utc <= agora():
         return None

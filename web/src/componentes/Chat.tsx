@@ -20,10 +20,15 @@ const NOMES_FERRAMENTAS: Record<string, string> = {
 
 const NOME_PROVEDOR: Record<ProvedorIA, string> = { claude: 'Claude', gemini: 'Gemini' }
 
+// A resposta da IA nunca mostra imagens: uma instrução escondida nos dados (prompt injection) poderia pedir uma
+// imagem de outro site com dados no endereço, e só carregar a imagem já os entregaria. A CSP do servidor também
+// bloqueia imagens de fora; isto vale ainda no app, onde o painel roda sem ela.
+const SEM_IMAGENS = ['img']
+
 function Mensagem({ m }: { m: Pick<MensagemChat, 'papel' | 'texto' | 'ferramentas'> }) {
   return (
     <div className={`msg ${m.papel}`}>
-      {m.papel === 'assistant' ? <Markdown remarkPlugins={[remarkGfm]}>{m.texto}</Markdown> : m.texto}
+      {m.papel === 'assistant' ? <Markdown remarkPlugins={[remarkGfm]} disallowedElements={SEM_IMAGENS}>{m.texto}</Markdown> : m.texto}
       {m.ferramentas?.length ? (
         <div className="ferramentas">consultou: {m.ferramentas.map((f) => NOMES_FERRAMENTAS[f] ?? f).join(', ')}</div>
       ) : null}

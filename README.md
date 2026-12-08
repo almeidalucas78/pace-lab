@@ -20,7 +20,7 @@ copy .env.example .env
 Se o PowerShell bloquear o `Activate.ps1`, rode uma vez:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
-Depois edite o `.env` (troque o `API_TOKEN`), crie a sua conta com `treino criar-usuario seu@email` e, se souber, ajuste a FC máxima e a de repouso com `treino ajustar-conta --fc-max N --fc-repouso N`.
+Depois edite o `.env`, crie a sua conta com `treino criar-usuario seu@email` e, se souber, ajuste a FC máxima e a de repouso com `treino ajustar-conta --fc-max N --fc-repouso N`.
 
 ### Painel web (uma vez, e de novo quando o front mudar)
 
@@ -73,7 +73,7 @@ Pode rodar de novo quando quiser: atualiza o que já existe, sem duplicar.
 | `treino fc` | FC máxima usada nos cálculos e se é configurada ou estimada |
 | `treino recalcular` | Refaz zonas, carga e duplicatas (rode após mudar o `.env`) |
 | `treino servico` | Sobe o painel e a API para o app do celular (é o que o `iniciar-treino.bat` roda) |
-| `treino api` | Igual ao `servico` (documentação da API em `/api/docs`) |
+| `treino api` | Igual ao `servico` |
 | `treino publicar-app` | Publica o APK compilado; o app no celular oferece a atualização |
 | `treino reprocessar-app` | Refaz parciais, mapa e zonas dos treinos do app com o conversor atual |
 | `treino status-sync` | Última vez que o app enviou treinos e último erro |

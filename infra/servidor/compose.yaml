@@ -2,7 +2,7 @@
 #
 #   cd /opt/pacelab && docker compose pull && docker compose up -d
 #
-# O .env (permissão 600, nunca no git) leva POSTGRES_PASSWORD, API_TOKEN e as outras variáveis do .env.example.
+# O .env (permissão 600, nunca no git) leva POSTGRES_PASSWORD e as outras variáveis do .env.example.
 # VERSAO escolhe a imagem (ex.: VERSAO=0.9.0); sem ela, a mais recente.
 name: pacelab
 

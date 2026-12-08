@@ -11,7 +11,7 @@ from treino.db import init_db, session_scope
 from treino.db.session import get_engine
 from treino.ingest.strava_export import import_strava_export
 
-from apoio import url_banco
+from apoio import entrar_dono, url_banco
 from test_basico import criar_conta, make_csv, make_gpx
 
 
@@ -20,7 +20,6 @@ def db(tmp_path, monkeypatch):
     """Banco temporário com duas corridas sintéticas (a segunda é duplicata da primeira) e uma caminhada."""
     monkeypatch.setenv("DATABASE_URL", url_banco(tmp_path, "ia.db"))
     monkeypatch.setenv("FC_MAX", "190")
-    monkeypatch.setenv("API_TOKEN", "teste")
     get_settings.cache_clear()
     get_engine.cache_clear()
     init_db()
@@ -41,6 +40,7 @@ def db(tmp_path, monkeypatch):
         conta = criar_conta(s, fc_max=190)
         import_strava_export(s, conta.user_id, zpath)
         services.recompute(s, conta)
+    entrar_dono(conta.user_id)
     yield
     get_settings.cache_clear()
     get_engine.cache_clear()

@@ -21,7 +21,6 @@ class Settings(BaseSettings):
     timezone: str = "America/Sao_Paulo"
     fc_max: int | None = None
     fc_repouso: int | None = None
-    api_token: str = "troque-este-token"
 
     notificacoes: bool = True
 

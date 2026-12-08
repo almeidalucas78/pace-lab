@@ -6,7 +6,7 @@ tokens no corpo da resposta e no cabeçalho Authorization. O token de renovaçã
 
 from __future__ import annotations
 
-import secrets
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
@@ -44,14 +44,13 @@ def _origem_confiavel(request: Request) -> bool:
     return origem in {proprio, "https://localhost"}
 
 
-def autenticar(request: Request, creds: HTTPAuthorizationCredentials | None, settings: Settings) -> User | None:
-    """Usuário dono do token (cabeçalho ou cookie). Devolve None para o API_TOKEN antigo (até as etapas 7 e 8)."""
+def autenticar(request: Request, creds: HTTPAuthorizationCredentials | None) -> User:
+    """Usuário dono do token de acesso (cabeçalho ou cookie). O API_TOKEN fixo do .env saiu antes do endereço
+    público (fase 9): só valem os tokens de sessão do login."""
     token = creds.credentials if creds else request.cookies.get(COOKIE_ACESSO)
     if not token:
         raise HTTPException(401, "faça login")
-    if creds and not token.startswith("pla_"):
-        if secrets.compare_digest(token, settings.api_token):
-            return None
+    if not token.startswith("pla_"):
         raise HTTPException(401, "token inválido")
     if creds is None and request.method not in METODOS_SEGUROS and not _origem_confiavel(request):
         raise HTTPException(403, "origem não permitida")
@@ -64,19 +63,26 @@ def autenticar(request: Request, creds: HTTPAuthorizationCredentials | None, set
         return u
 
 
-def usuario_atual(
-    request: Request,
-    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
-    settings: Settings = Depends(get_settings),
-) -> User:
-    u = autenticar(request, creds, settings)
-    if u is None:
-        raise HTTPException(401, "esta rota pede login de usuário")
-    return u
+def usuario_atual(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> User:
+    return autenticar(request, creds)
 
 
 def _ip(request: Request) -> str:
     return request.client.host if request.client else "?"
+
+
+def mascarar(email: str) -> str:
+    """E-mail no registro sem expor o endereço inteiro: a***@exemplo.com."""
+    nome, _, dominio = email.partition("@")
+    return f"{nome[:1]}***@{dominio}" if dominio else "***"
+
+
+def evento(request: Request, nome: str, **campos: object) -> None:
+    """Registro de login e de mudanças na conta (docs/seguranca.md): quem, de onde e o que aconteceu. Nunca senha
+    nem token. Falhas e bloqueios em WARNING, para achar rápido num ataque."""
+    extra = " ".join(f"{k}={v}" for k, v in campos.items())
+    nivel = logging.WARNING if nome.endswith(("falhou", "bloqueado", "recusado")) else logging.INFO
+    contas.log.log(nivel, "conta: %s ip=%s %s", nome, _ip(request), extra)
 
 
 # ---------- respostas com tokens ----------
@@ -137,8 +143,10 @@ def cadastro(body: CadastroIn, request: Request, response: Response, settings: S
         with session_scope() as s:
             u = contas.criar_usuario(s, settings, body.email, body.senha, body.nome)
             t = contas.criar_sessao(s, settings, u, body.cliente)
+            evento(request, "cadastro", usuario=u.id, cliente=body.cliente)
             return {"usuario": contas.usuario_dict(u)} | _entregar(response, settings, t, body.cliente)
     except contas.ErroConta as e:
+        evento(request, "cadastro recusado", email=mascarar(body.email), status=e.status)
         raise _erro(e) from e
 
 
@@ -146,6 +154,7 @@ def cadastro(body: CadastroIn, request: Request, response: Response, settings: S
 def entrar(body: EntrarIn, request: Request, response: Response, settings: Settings = Depends(get_settings)):
     ip, email = _ip(request), contas.normaliza_email(body.email)
     if espera := limite.espera(ip, email):
+        evento(request, "login bloqueado", email=mascarar(email), espera_s=espera)
         raise HTTPException(
             429, f"muitas tentativas; tente de novo em {espera // 60 + 1} min", {"Retry-After": str(espera)}
         )
@@ -153,9 +162,11 @@ def entrar(body: EntrarIn, request: Request, response: Response, settings: Setti
         u = contas.entrar_com_senha(s, email, body.senha)
         if u is None:
             limite.falhou(ip, email)
+            evento(request, "login falhou", email=mascarar(email))
             raise HTTPException(401, "e-mail ou senha errados")
         limite.acertou(ip, email)
         t = contas.criar_sessao(s, settings, u, body.cliente)
+        evento(request, "login", usuario=u.id, cliente=body.cliente)
         return {"usuario": contas.usuario_dict(u)} | _entregar(response, settings, t, body.cliente)
 
 
@@ -197,9 +208,10 @@ def sair(request: Request, response: Response, u: User = Depends(usuario_atual))
 
 
 @router.post("/sair-de-todos")
-def sair_de_todos(response: Response, u: User = Depends(usuario_atual)):
+def sair_de_todos(request: Request, response: Response, u: User = Depends(usuario_atual)):
     with session_scope() as s:
         contas.revogar_todas(s, u.id)
+    evento(request, "sair de todos", usuario=u.id)
     _apagar_cookies(response)
     return {"ok": True}
 
@@ -222,7 +234,9 @@ def trocar_senha(body: TrocarSenhaIn, request: Request, u: User = Depends(usuari
             assert conta is not None
             contas.trocar_senha(s, conta, body.atual, body.nova, request.state.sessao_id)
     except contas.ErroConta as e:
+        evento(request, "troca de senha recusado", usuario=u.id, status=e.status)
         raise _erro(e) from e
+    evento(request, "troca de senha", usuario=u.id)
     return {"ok": True}
 
 
@@ -250,6 +264,7 @@ def trocar_app(body: TrocarAppIn, request: Request, response: Response, settings
     """O app troca o código e o verificador do PKCE pelos tokens (guardados no cofre do Android)."""
     ip = _ip(request)
     if espera := limite.espera(ip, "app"):
+        evento(request, "login do app bloqueado", espera_s=espera)
         raise HTTPException(429, f"muitas tentativas; espere {espera} s", headers={"Retry-After": str(espera)})
     with session_scope() as s:
         u = contas.usar_codigo_app(s, body.codigo, body.verificador)
@@ -258,7 +273,9 @@ def trocar_app(body: TrocarAppIn, request: Request, response: Response, settings
             usuario = contas.usuario_dict(u)
     if u is None:
         limite.falhou(ip, "app")
+        evento(request, "login do app falhou")
         raise HTTPException(400, "código de login expirado ou inválido; entre de novo pelo app")
+    evento(request, "login do app", usuario=usuario["id"])
     return {"usuario": usuario} | _entregar(response, settings, t, "app")
 
 
@@ -287,6 +304,7 @@ def google_iniciar(settings: Settings = Depends(get_settings)):
 
 @router.get("/google/retorno")
 def google_retorno(
+    request: Request,
     state: str = "",
     code: str = "",
     error: str = "",
@@ -305,7 +323,9 @@ def google_retorno(
             t = contas.criar_sessao(s, settings, u, "web")
     except contas.ErroConta as e:
         motivo = "google_sem_convite" if e.status == 403 else "google_falhou"
+        evento(request, "login google recusado", motivo=motivo)
         return RedirectResponse(destino_erro + motivo, status_code=302)
+    evento(request, "login google", usuario=u.id)
     resp = RedirectResponse("/", status_code=302)
     _entregar(resp, settings, t, "web")
     resp.delete_cookie(COOKIE_GOOGLE, path="/api/auth/google")

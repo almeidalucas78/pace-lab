@@ -17,10 +17,10 @@ A fase 9 (etapa 2, issue #6) cria as contas de usuário previstas no ADR 0014, c
 - **Google sem biblioteca de OAuth:** `httpx` para trocar o código e `google-auth` para conferir o `id_token`; `state` (guardado no banco como hash, uso único, 10 minutos), cookie de vínculo com o navegador, `nonce` e PKCE S256. Conta Google com e-mail confirmado igual ao de uma conta existente é ligada a ela.
 - **Limite de tentativas** em memória, contando só falhas em janela de 15 minutos: 5 por e-mail e IP, 20 por IP; a resposta é esperar (429), sem bloquear a conta para todos.
 - **CSRF:** cookies `SameSite=Strict` e, em chamadas que gravam com cookie, origem igual à do próprio site (ou `https://localhost`, o app).
-- **Transição:** o `API_TOKEN` continua aceito até o painel (etapa 7) e o app (etapa 8) passarem a usar o login.
+- **Transição:** o `API_TOKEN` continua aceito até o painel (etapa 7) e o app (etapa 8) passarem a usar o login. Nota de 07/12/2026: removido do código antes do endereço público (#5); só tokens de sessão abrem a API.
 
 ## Consequências
 - Cada chamada à API consulta a tabela de sessões (uma busca por índice); aceitável para poucos usuários.
 - O limite de tentativas zera quando o servidor reinicia e não vale entre vários processos; se um dia houver mais de um, ele vai para o banco.
 - Dois pedidos de renovação simultâneos com o mesmo token (duas abas) derrubam a sessão; o painel precisa centralizar a renovação (etapa 7).
-- Atrás do Tailscale Funnel, o IP do cliente precisa vir dos cabeçalhos do proxy para o limite por IP funcionar (a configurar no servidor).
+- Atrás do Tailscale Funnel, o IP do cliente precisa vir dos cabeçalhos do proxy para o limite por IP funcionar. Nota de 07/12/2026: conferido; o Tailscale do servidor escreve o `X-Forwarded-For` com o IP de origem (substituindo o que o cliente mandar) e o `compose.yaml` confia no proxy local (`FORWARDED_ALLOW_IPS`).
