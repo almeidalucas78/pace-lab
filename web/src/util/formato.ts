@@ -84,3 +84,28 @@ export function momentoLocal(ms: number | null | undefined): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} às ${p(d.getHours())}:${p(d.getMinutes())}`
 }
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+/** "2026-12-08" ou com hora em "ter 8 dez" (com o dia da semana) ou "8 dez". A data já vem no fuso local. */
+export function dataExtenso(iso: string, comDiaSemana = true): string {
+  const [a, m, d] = iso.slice(0, 10).split('-').map(Number)
+  const dia = new Date(Date.UTC(a, m - 1, d)).getUTCDay()
+  const texto = `${d} ${MESES[m - 1]}`
+  return comDiaSemana ? `${DIAS[dia]} ${texto}` : texto
+}
+
+/** Quanto tempo atrás, curto: "agora", "há 12 min", "há 3 h", "ontem", "há 5 dias" ou a data. */
+export function haQuanto(iso: string | null | undefined, agora = Date.now()): string {
+  if (!iso) return '-'
+  const min = Math.floor((agora - new Date(iso).getTime()) / 60_000)
+  if (!Number.isFinite(min)) return '-'
+  if (min < 1) return 'agora'
+  if (min < 60) return `há ${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `há ${h} h`
+  const dias = Math.floor(h / 24)
+  if (dias === 1) return 'ontem'
+  if (dias < 7) return `há ${dias} dias`
+  return dataExtenso(iso, false)
+}

@@ -58,6 +58,7 @@ const ROTAS: [RegExp, unknown][] = [
   [/\/api\/planos\/ativo/, plano],
   [/\/api\/planos$/, [plano]],
   [/\/api\/chat\/conversas$/, []],
+  [/\/api\/sync\/status/, { fontes: [{ fonte: 'samsung_health', ultimo_sucesso: '2026-10-28T07:40-03:00', ultima_tentativa: null, ultimo_erro: null }], aviso: null }],
   [/\/api\/painel\/config/, { url_celular: 'https://pacelab.teste.ts.net' }],
 ]
 
@@ -110,6 +111,19 @@ describe('páginas', { timeout: 30_000 }, () => {
     expect(txt).toContain('Fitness')
     expect(txt).toContain('Corrida matinal')
     expect(txt).toContain('estimada')
+  })
+
+  it('menu lateral: itens com ícone, chat abre ao lado, sincronização e conta no pé', async () => {
+    const txt = await renderizar('/')
+    const menu = document.querySelector('nav.menu')!
+    expect(menu.querySelectorAll('svg').length).toBeGreaterThanOrEqual(6)
+    expect(txt).toContain('Samsung Health')
+    expect(txt).toContain('FC máx. 214')
+    const chat = [...menu.querySelectorAll('button')].find((b) => b.textContent?.includes('Chat'))!
+    expect(chat.getAttribute('aria-pressed')).toBe('false')
+    await act(async () => { chat.click(); await new Promise((r) => setTimeout(r, 300)) })
+    expect(chat.getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('.app.com-chat')).not.toBeNull()
   })
 
   it('lista de treinos', async () => {

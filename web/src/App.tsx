@@ -1,8 +1,12 @@
 import { lazy, Suspense, useEffect, useReducer, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router'
+import { usePerfil, useSituacaoSync } from './api/consultas'
 import { entrou, lerSessao } from './api/cliente'
 import { AvisoConexao, BotaoAtualizar } from './componentes/Conexao'
 import { ErroTela } from './componentes/ErroTela'
+import {
+  IconeCelular, IconeChat, IconeConta, IconePlano, IconeTreinos, IconeVisao, Logo,
+} from './componentes/Icones'
 import { AtualizacaoApp } from './componentes/AtualizacaoApp'
 import { Sincronizacao } from './componentes/Sincronizacao'
 import { VersaoNova } from './componentes/VersaoNova'
@@ -10,6 +14,7 @@ import { ConectarApp, desafioPendente } from './paginas/ConectarApp'
 import { Entrar } from './paginas/Entrar'
 import { EntrarApp } from './paginas/EntrarApp'
 import { ehApp } from './plataforma'
+import { haQuanto } from './util/formato'
 
 // Cada página (e o chat) vira um arquivo separado: gráficos, mapa e markdown só carregam quando abertos.
 const VisaoGeral = lazy(() => import('./paginas/VisaoGeral').then((m) => ({ default: m.VisaoGeral })))
@@ -37,6 +42,33 @@ function useEntrou() {
   return sim
 }
 
+/** Pé do menu lateral: quando o celular mandou treinos pela última vez e a conta. */
+function RodapeMenu({ email }: { email?: string }) {
+  const sync = useSituacaoSync()
+  const perfil = usePerfil()
+  const fonte = sync.data?.fontes.find((f) => f.ultimo_sucesso) ?? sync.data?.fontes[0]
+  const fc = perfil.data
+  return (
+    <div className="rodape">
+      {fonte && (
+        <div className="situacao-sync" title={fonte.ultimo_erro ?? undefined}>
+          <span className={`ponto ${fonte.ultimo_erro ? 'ponto-ruim' : 'ponto-bom'}`} />
+          {fonte.fonte === 'samsung_health' ? 'Samsung Health' : 'Health Connect'} · {haQuanto(fonte.ultimo_sucesso)}
+        </div>
+      )}
+      <NavLink to="/conta" className="conta-menu" title={email}>
+        <span className="avatar"><IconeConta /></span>
+        <span className="conta-texto">
+          <span className="conta-nome">Conta</span>
+          <span className="conta-detalhe">
+            {fc?.fc_max ? `FC máx. ${fc.fc_max}${fc.fc_repouso ? ` · repouso ${fc.fc_repouso}` : ''}` : email}
+          </span>
+        </span>
+      </NavLink>
+    </div>
+  )
+}
+
 export function App() {
   const logado = useEntrou()
   const [chatAberto, setChatAberto] = useState(false)
@@ -49,27 +81,25 @@ export function App() {
 
   return (
     <div className={`app ${chatAberto ? 'com-chat' : ''}`}>
-      <nav className="menu">
-        <div className="marca"><img src="/favicon.svg" width={22} height={22} alt="" /> Pace Lab</div>
-        <NavLink to="/" end>Visão geral</NavLink>
-        <NavLink to="/treinos">Treinos</NavLink>
-        <NavLink to="/plano">Plano</NavLink>
-        <NavLink to="/conectar">Conectar celular</NavLink>
-        <NavLink to="/conta" title={usuario?.email}>Conta</NavLink>
-        <div className="rodape">
-          <button className={chatAberto ? 'botao-sec' : 'botao'} onClick={() => setChatAberto(!chatAberto)}>
-            {chatAberto ? 'Fechar chat' : 'Treinador (chat)'}
-          </button>
-          {usuario && <div className="fraco pequeno email-menu" title={usuario.email}>{usuario.email}</div>}
-        </div>
+      <nav className="menu" aria-label="Navegação principal">
+        <div className="marca"><Logo /> Pace Lab</div>
+        <NavLink to="/" end><IconeVisao /> Visão geral</NavLink>
+        <NavLink to="/treinos"><IconeTreinos /> Treinos</NavLink>
+        <NavLink to="/plano"><IconePlano /> Plano</NavLink>
+        <button type="button" className={`item-menu${chatAberto ? ' active' : ''}`} aria-pressed={chatAberto}
+                onClick={() => setChatAberto(!chatAberto)}>
+          <IconeChat /> Chat
+        </button>
+        <NavLink to="/conectar"><IconeCelular /> Conectar app</NavLink>
+        <RodapeMenu email={usuario?.email} />
       </nav>
 
       <main className="conteudo">
         <div className="topo-celular">
-          <div className="marca"><img src="/favicon.svg" width={22} height={22} alt="" /> Pace Lab</div>
+          <div className="marca"><Logo tamanho={26} /> Pace Lab</div>
           <div className="linha" style={{ gap: 6 }}>
             <BotaoAtualizar />
-            <NavLink to="/conta" className="botao-sec pequeno">Conta</NavLink>
+            <NavLink to="/conta" className="botao-icone" aria-label="Conta"><IconeConta /></NavLink>
           </div>
         </div>
         {ehApp() && <Sincronizacao />}
@@ -97,11 +127,11 @@ export function App() {
         </ErroTela>
       )}
 
-      <nav className="barra-inferior">
-        <NavLink to="/" end>Visão geral</NavLink>
-        <NavLink to="/treinos">Treinos</NavLink>
-        <NavLink to="/plano">Plano</NavLink>
-        <NavLink to="/chat">Chat</NavLink>
+      <nav className="barra-inferior" aria-label="Navegação principal">
+        <NavLink to="/" end><IconeVisao /> Visão geral</NavLink>
+        <NavLink to="/treinos"><IconeTreinos /> Treinos</NavLink>
+        <NavLink to="/plano"><IconePlano /> Plano</NavLink>
+        <NavLink to="/chat"><IconeChat /> Chat</NavLink>
       </nav>
       {ehApp() ? <AtualizacaoApp /> : <VersaoNova /> /* no app os arquivos vêm no APK; atualização baixa um APK novo do servidor */}
     </div>
