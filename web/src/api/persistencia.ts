@@ -8,7 +8,7 @@ import { del, get, set } from 'idb-keyval'
 const CHAVE = 'pace-lab.dados'
 export const VALIDADE_MS = 30 * 24 * 60 * 60 * 1000 // 30 dias
 // Suba ao mudar o formato de alguma resposta da API: descarta o que estava guardado.
-export const VERSAO_DADOS = '2'
+export const VERSAO_DADOS = '3'
 
 /** Onde os dados ficam: o tipo é o que o persister do TanStack aceita. */
 export type Armazenamento = NonNullable<Parameters<typeof createAsyncStoragePersister>[0]['storage']>

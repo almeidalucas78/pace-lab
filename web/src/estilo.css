@@ -422,6 +422,7 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .semanas-faixa-y { position: absolute; left: 0; font-size: 0.7rem; color: var(--texto-2); transform: translateY(50%); }
 .semanas-faixa-x { display: flex; margin-left: 28px; }
 .semanas-faixa-x > span { flex: 1; min-width: 0; text-align: center; font-size: 0.7rem; color: var(--texto-2); white-space: nowrap; overflow: hidden; }
+.semanas-faixa-x.proporcoes > span { font-size: 0.75rem; font-weight: 600; visibility: visible; }
 .amostra.barra { background: var(--barra); }
 .amostra.abaixo { background: var(--abaixo); }
 .amostra.atencao { background: var(--atencao); }
@@ -438,6 +439,8 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .item-semana-dia { font-size: 0.95rem; font-weight: 600; color: var(--texto); }
 .item-semana-tipo { font-size: 0.82rem; color: var(--texto-2); }
 .item-semana-meta { font-size: 1rem; font-weight: 600; white-space: nowrap; }
+.item-semana-status { flex: 0 1 220px; font-size: 0.82rem; color: var(--texto-2); }
+@media (max-width: 720px) { .item-semana-status { display: none; } }
 .item-semana.riscado .item-semana-dia, .item-semana.riscado .item-semana-meta { color: var(--texto-2); text-decoration: line-through; }
 
 /* zonas, versão compacta */
@@ -449,5 +452,14 @@ button.dia-plano:hover { border-color: var(--destaque); }
 @media (max-width: 720px) {
   .fila > .largo, .fila > .estreito { flex-basis: 100%; }
   .mini-valor { font-size: 1.15rem; }
-  .semanas-faixa-x > span:nth-child(even) { visibility: hidden; }
+  .semanas-faixa-x:not(.proporcoes) > span:nth-child(even) { visibility: hidden; }
 }
+
+/* plano (fase 10) */
+.linha-tempo { display: flex; gap: 4px; height: 8px; }
+.linha-tempo > span { flex: 1; border-radius: 4px; background: var(--superficie-2); }
+.linha-tempo > span.passada { background: var(--feito); }
+.linha-tempo > span.atual { background: repeating-linear-gradient(-45deg, var(--feito) 0 5px, transparent 5px 10px); }
+.link-seta.limpo { padding: 0; background: none; border: 0; cursor: pointer; font-family: inherit; }
+.todas-semanas > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 0.93rem; }
+.todas-semanas:not([open]) > summary { color: var(--texto-2); }

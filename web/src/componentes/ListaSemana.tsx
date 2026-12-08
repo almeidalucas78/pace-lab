@@ -8,6 +8,8 @@ const CLASSE_SITUACAO: Record<StatusSessao, string> = {
   cancelada: 'cancelada', descanso: 'descanso',
 }
 
+const TINTA_STATUS: Partial<Record<StatusSessao, string>> = { perdida: 'tinta-ruim', cancelada: 'tinta-ruim' }
+
 /** Situação sem a aderência (ainda carregando ou sem treinos): pela data. */
 function situacaoPelaData(s: SessaoPlano, hoje: string): StatusSessao {
   if (s.status === 'cancelada') return 'cancelada'
@@ -30,10 +32,12 @@ export function IconeSituacao({ status }: { status: StatusSessao }) {
 }
 
 /** Sessões da semana de `hoje` em lista: círculo da situação, dia, tipo e a meta; toque abre o detalhe. */
-export function ListaSemana({ sessoes, aderencia, hoje }: {
+export function ListaSemana({ sessoes, aderencia, hoje, comStatus = false }: {
   sessoes: SessaoPlano[]
   aderencia: Aderencia | null | undefined
   hoje: string
+  /** coluna do meio com a situação por extenso ("Feita · no alvo"), na tela do plano */
+  comStatus?: boolean
 }) {
   const [aberta, setAberta] = useState<SessaoPlano | null>(null)
   const segunda = segundaDa(hoje)
@@ -55,6 +59,11 @@ export function ListaSemana({ sessoes, aderencia, hoje }: {
               <span className="item-semana-dia">{dataExtenso(s.dia)}{s.dia === hoje && ' · hoje'}</span>
               <span className="item-semana-tipo">{titulo(s)}</span>
             </span>
+            {comStatus && status !== 'descanso' && (
+              <span className={`item-semana-status ${TINTA_STATUS[status] ?? ''}${linha?.no_alvo === false ? ' tinta-atencao' : ''}`}>
+                {STATUS_SESSAO[status]}{linha?.no_alvo === true ? ' · no alvo' : linha?.no_alvo === false ? ' · fora do alvo' : ''}
+              </span>
+            )}
             {meta && <span className="item-semana-meta">{meta}</span>}
           </button>
         )

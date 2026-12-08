@@ -176,3 +176,34 @@ def test_resumo_semanas_traz_a_faixa_de_cada_semana(banco):
     assert passada["km"] == 38 and passada["media_4_semanas_km"] == 20 and passada["proporcao"] == 1.9
     assert passada["faixa"] == "fora_da_faixa"
     assert atual["faixa"] == "em_andamento"  # semana corrente, nada feito ainda
+
+
+def test_aderencia_traz_a_faixa_de_cada_semana_do_plano(banco):
+    with session_scope() as s:
+        conta = criar_conta(s)
+        for semana in range(1, 5):  # 4 semanas de 20 km antes do plano
+            s.add(corrida(conta.user_id, SEGUNDA - timedelta(weeks=semana), 20, semana))
+        s.add(corrida(conta.user_id, SEGUNDA, 8, 10))
+        s.add(corrida(conta.user_id, SEGUNDA, 5, 11, sport="walk"))  # caminhada não entra nos km de corrida
+        s.flush()
+        prox = SEGUNDA + timedelta(weeks=1)
+        services.create_plan(
+            s,
+            conta,
+            "Teste",
+            SEGUNDA,
+            prox + timedelta(days=6),
+            [
+                {"day": SEGUNDA, "sport": "run", "kind": "rodagem", "target_distance_km": 8},
+                {"day": HOJE, "sport": "run", "kind": "intervalado", "target_distance_km": 7},
+                {"day": prox + timedelta(days=1), "sport": "run", "kind": "rodagem", "target_distance_km": 10},
+                {"day": prox + timedelta(days=5), "sport": "run", "kind": "longao", "target_distance_km": 12},
+            ],
+        )
+        r = services.plan_adherence(s, conta, today=HOJE)
+    atual, seguinte = r["semanas"]
+    assert atual["km_corrida_feitos"] == 8.0 and atual["km_corrida_previstos"] == 15.0
+    assert atual["proporcao"] == 0.75 and atual["faixa"] == "abaixo"
+    # a semana seguinte compara o planejado (22) com 20, 20, 20 e os 15 previstos desta: média 18,75
+    assert seguinte["km_corrida_feitos"] == 0.0 and seguinte["km_corrida_previstos"] == 22.0
+    assert seguinte["proporcao"] == 1.17 and seguinte["faixa"] == "na_faixa"

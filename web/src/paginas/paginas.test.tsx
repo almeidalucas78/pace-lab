@@ -27,7 +27,8 @@ const plano = { id: 1, titulo: 'Teste', objetivo: '5 km em 25 min', notas: 'Segu
   inicio: '2026-10-19', fim: '2026-10-25', status: 'ativo', criado: '2026-10-28T22:00-03:00', sessoes }
 const aderencia = {
   plano, resumo: { sessoes_vencidas: 1, feitas: 1, perdidas: 0, pct_feitas: 100, feitas_no_alvo: 0, futuras: 0, extras: 1 },
-  semanas: [{ semana: '2026-10-19', planejadas: 1, feitas: 1, perdidas: 0, no_alvo: 0, km_planejados: 6, km_feitos: 10 }],
+  semanas: [{ semana: '2026-10-19', planejadas: 1, feitas: 1, perdidas: 0, no_alvo: 0, km_planejados: 6, km_feitos: 10,
+    km_corrida_feitos: 10, km_corrida_previstos: 16, proporcao: 0.94, faixa: 'na_faixa' }],
   sessoes: [{ sessao_id: 1, dia: '2026-10-19', esporte: 'run', tipo: 'rodagem', status: 'feita_outro_dia', treino_id: 4,
     treino_dia: '2026-10-20', no_alvo: false, comparacao: { distancia: { alvo_km: 6, feito_km: 10, pct: 167 } } },
   { sessao_id: 2, dia: '2026-10-21', esporte: 'rest', tipo: 'descanso', status: 'descanso' }],
@@ -246,12 +247,17 @@ describe('páginas', { timeout: 30_000 }, () => {
 
   it('plano com aderência', async () => {
     const txt = await renderizar('/plano')
-    expect(txt).toContain('Teste')
+    expect(document.querySelector('h1')!.textContent).toBe('Na faixa') // faixa da semana no topo
+    expect(txt).toContain('Ajustar a semana no chat')
+    expect(txt).toContain('Feito até agora10,0 km')
+    expect(txt).toContain('Todas as 1 semanas dentro ou abaixo da faixa')
+    expect(txt).toContain('0,94')
+    expect(txt).toContain('Feita em outro dia · fora do alvo') // lista da semana com a situação
     expect(txt).toContain('Feita em outro dia')
     expect(txt).toContain('fora do alvo')
     expect(txt).toContain('extra: Perna')
-    expect(txt).toContain('Objetivo5 km em 25 min')
-    expect(txt).toContain('Como funcionaSegunda é rodagem leve')
+    expect(txt).toContain('Objetivo · Teste5 km em 25 min')
+    expect(txt).toContain('Como o plano funcionaSegunda é rodagem leve')
     expect(txt).not.toContain('MusculaçãoMusculação') // tipo e esporte iguais aparecem uma vez só
     expect(document.querySelector('[role="dialog"]')).toBeNull()
 

@@ -1,6 +1,7 @@
 // O que o usuário está vendo agora. A página define; o chat manda junto para a IA (ADR 0011).
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 
 interface ContextoPagina {
   descricao: string | null
@@ -27,4 +28,13 @@ export function useDescreverPagina(descricao: string | null) {
 
 /** Abre o chat lateral (PC). O App fornece; no celular a página navega para /chat. */
 export const AbrirChat = createContext<() => void>(() => {})
-export const useAbrirChat = () => useContext(AbrirChat)
+
+/** Botões "Falar com o treinador": chat ao lado no PC; no celular, a tela do chat. */
+export function useFalarNoChat(): () => void {
+  const abrir = useContext(AbrirChat)
+  const navegar = useNavigate()
+  return () => {
+    if (window.matchMedia('(max-width: 720px)').matches) navegar('/chat')
+    else abrir()
+  }
+}
