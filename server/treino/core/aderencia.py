@@ -9,10 +9,12 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from .formato import pace_str
+from .intervalos import Amostra, analisar, pedidos_das_etapas
 
 SEM_TREINO = ("rest",)  # esporte de sessão de descanso
 TOLERANCIA_PCT = 10  # distância/duração dentro de +-10% do alvo conta como "no alvo"
 ZONAS = ("z1", "z2", "z3", "z4", "z5")
+TIPOS_COM_TIROS = ("intervalado", "ritmo")  # avaliados pelos blocos rápidos, não pela média (ADR 0022)
 
 
 @dataclass
@@ -29,6 +31,14 @@ class Sessao:
     target_pace_max_s_km: float | None = None  # mais lento aceito
     target_hr_zone: str | None = None
     target_rpe: float | None = None
+    steps: list[dict] | None = None  # etapas (aquecimento, tiros, desaquecimento), ver core/intervalos.py
+
+    @property
+    def tem_tiros(self) -> bool:
+        """Sessão avaliada tiro a tiro: etapas com tiros, ou intervalado/ritmo antigo com meta de ritmo."""
+        if any(e.get("tipo") == "tiros" for e in self.steps or []):
+            return True
+        return self.kind in TIPOS_COM_TIROS and bool(self.target_pace_min_s_km or self.target_pace_max_s_km)
 
 
 @dataclass
@@ -42,6 +52,7 @@ class Treino:
     pace_s_km: float | None = None
     zones_s: dict = field(default_factory=dict)
     rpe: float | None = None
+    amostras: list[Amostra] | None = None  # só carregadas para treinos que podem cumprir sessões com tiros
 
 
 def _casar(sessoes: list[Sessao], treinos: list[Treino]) -> dict[int, tuple[Treino, bool]]:
@@ -111,11 +122,25 @@ def _comparar(s: Sessao, t: Treino) -> dict:
             }
     if s.target_rpe and t.rpe:
         out["esforco"] = {"alvo": s.target_rpe, "feito": t.rpe}
+    if s.tem_tiros and t.amostras:
+        pedidos = pedidos_das_etapas(s.steps or [], s.target_pace_min_s_km, s.target_pace_max_s_km)
+        tiros = analisar(t.amostras, pedidos, s.target_pace_min_s_km, s.target_pace_max_s_km)
+        if tiros:
+            out["tiros"] = tiros
+            # a média do treino inteiro mistura aquecimento e recuperação: fica só como informação
+            for k in ("distancia", "duracao", "ritmo", "zona_fc"):
+                if k in out:
+                    out[k]["informativo"] = True
     return out
 
 
 def _no_alvo(comp: dict) -> bool | None:
-    """True se tudo que tem meta ficou no alvo; None se a sessão não tinha metas comparáveis."""
+    """True se tudo que tem meta ficou no alvo; None se a sessão não tinha metas comparáveis.
+
+    Com tiros analisados, o veredito vem só deles (todos os pedidos feitos, no ritmo e no tamanho).
+    """
+    if "tiros" in comp:
+        return bool(comp["tiros"]["ok"])
     checks = []
     for k in ("distancia", "duracao"):
         if k in comp and comp[k]["pct"] is not None:

@@ -30,7 +30,12 @@ const aderencia = {
   semanas: [{ semana: '2026-10-19', planejadas: 1, feitas: 1, perdidas: 0, no_alvo: 0, km_planejados: 6, km_feitos: 10,
     km_corrida_feitos: 10, km_corrida_previstos: 16, proporcao: 0.94, faixa: 'na_faixa' }],
   sessoes: [{ sessao_id: 1, dia: '2026-10-19', esporte: 'run', tipo: 'rodagem', status: 'feita_outro_dia', treino_id: 4,
-    treino_dia: '2026-10-20', no_alvo: false, comparacao: { distancia: { alvo_km: 6, feito_km: 10, pct: 167 } } },
+    treino_dia: '2026-10-20', no_alvo: false, comparacao: {
+      distancia: { alvo_km: 6, feito_km: 10, pct: 167, informativo: true },
+      tiros: { pedidos: 3, feitos: 2, no_alvo: 1, alvo: '4:40/km a 4:50/km', ok: false, tiros: [
+        { distancia_m: 1590, duracao_s: 449, ritmo: '4:42/km', fc_media: 180, situacao: 'dentro', tamanho: 'ok', no_alvo: true },
+        { distancia_m: 1600, duracao_s: 496, ritmo: '5:10/km', fc_media: 176, situacao: 'mais_lento', tamanho: 'ok', no_alvo: false },
+      ] } } },
   { sessao_id: 2, dia: '2026-10-21', esporte: 'rest', tipo: 'descanso', status: 'descanso' }],
   extras: [{ treino_id: 9, dia: '2026-10-22', esporte: 'strength', nome: 'Perna', distancia_km: null }],
 }
@@ -283,10 +288,14 @@ describe('páginas', { timeout: 30_000 }, () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
     const detalhe = document.querySelector('[role="dialog"]')!
     expect(detalhe.textContent).toContain('Para que serveConstrói base aeróbica')
-    expect([...detalhe.querySelectorAll('ol li')].map((li) => li.textContent)).toEqual(
+    expect([...detalhe.querySelectorAll('ol.lista-detalhe li')].map((li) => li.textContent)).toEqual(
       ['10 min leve', '4 km em Z2', '4 acelerações'])
     expect(detalhe.textContent).toContain('Z2: 128 a 149 bpm')
-    expect(detalhe.textContent).toContain('distância: 10 km de 6 km')
+    expect(detalhe.textContent).toContain('1 de 3 tiros no alvo (alvo 4:40/km a 4:50/km)')
+    expect([...detalhe.querySelectorAll('.lista-tiros li')].map((li) => li.textContent)).toEqual(
+      ['1,59 km4:42/km180 bpmno alvo', '1,6 km5:10/km176 bpmlento'])
+    expect(detalhe.textContent).toContain('Faltou 1 tiro')
+    expect(detalhe.textContent).toContain('distância total: 10 km de 6 km') // média do treino inteiro, só informação
     await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })

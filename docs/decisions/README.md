@@ -27,6 +27,7 @@ Regra do projeto: decisão com status **aceita** não é reaberta sem perguntar 
 | [0019](0019-backup-do-servidor.md) | Backup do servidor: pg_dump diário criptografado com age no Object Storage da Oracle | aceita |
 | [0020](0020-deploy-automatico.md) | Deploy automático: GitHub Actions entra pela tailnet e roda só o deploy.sh | aceita |
 | [0021](0021-faixa-forma-e-proposta.md) | Faixa da semana, estados da forma e proposta de plano que não grava | aceita |
+| [0022](0022-intervalado-tiro-a-tiro.md) | Intervalado avaliado tiro a tiro | aceita |
 
 ## Modelo
 

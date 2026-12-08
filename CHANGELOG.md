@@ -4,6 +4,12 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 
 ## [Não lançado]
 
+## [0.10.2] - 2026-12-08
+
+### Mudado
+- Intervalado e treino de ritmo agora são avaliados **tiro a tiro**: o Pace Lab acha os tiros no registro de velocidade do treino e confere o ritmo e o tamanho de cada um. Aquecimento, recuperações e desaquecimento não puxam mais a média para "fora do alvo". No detalhe da sessão, "Como foi" mostra cada tiro (distância, ritmo, FC) e o treino inteiro só como informação.
+- As sessões do plano ganharam etapas (aquecimento, tiros, desaquecimento), que a IA preenche ao montar ou ajustar o plano. Planos já salvos usam a meta de ritmo da sessão.
+
 ## [0.10.1] - 2026-12-08
 
 ### Mudado

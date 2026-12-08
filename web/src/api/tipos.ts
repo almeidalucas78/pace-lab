@@ -178,7 +178,17 @@ export interface SessaoPlano {
   zona_fc?: string
   esforco?: number
   notas?: string
+  etapas?: EtapaSessao[]
   status?: 'cancelada'
+}
+
+export interface EtapaSessao {
+  tipo: 'aquecimento' | 'tiros' | 'desaquecimento'
+  repeticoes?: number
+  distancia_km?: number
+  duracao_min?: number
+  ritmo?: string
+  recuperacao_min?: number
 }
 
 export interface Plano {
@@ -197,12 +207,25 @@ export interface Plano {
 
 export type StatusSessao = 'feita' | 'feita_outro_dia' | 'perdida' | 'futura' | 'pendente_hoje' | 'cancelada' | 'descanso'
 
+/** Um tiro achado no registro de velocidade (ADR 0022). */
+export interface TiroFeito {
+  distancia_m: number
+  duracao_s: number
+  ritmo: string | null
+  fc_media: number | null
+  situacao: 'dentro' | 'mais_rapido' | 'mais_lento' | null
+  tamanho: 'ok' | 'curto' | 'longo' | null
+  no_alvo: boolean
+}
+
+/** `informativo`: em intervalado e ritmo, a média do treino inteiro não decide o alvo; os tiros decidem. */
 export interface Comparacao {
-  distancia?: { alvo_km: number; feito_km: number; pct: number | null }
-  duracao?: { alvo_min: number; feito_min: number; pct: number | null }
-  ritmo?: { alvo: string; feito: string | null; situacao: 'dentro' | 'mais_rapido' | 'mais_lento' }
-  zona_fc?: { alvo: string; pct_na_zona: number; pct_acima: number; pct_abaixo: number }
+  distancia?: { alvo_km: number; feito_km: number; pct: number | null; informativo?: boolean }
+  duracao?: { alvo_min: number; feito_min: number; pct: number | null; informativo?: boolean }
+  ritmo?: { alvo: string; feito: string | null; situacao: 'dentro' | 'mais_rapido' | 'mais_lento'; informativo?: boolean }
+  zona_fc?: { alvo: string; pct_na_zona: number; pct_acima: number; pct_abaixo: number; informativo?: boolean }
   esforco?: { alvo: number; feito: number }
+  tiros?: { pedidos: number; feitos: number; no_alvo: number; alvo: string | null; tiros: TiroFeito[]; ok: boolean }
 }
 
 export interface LinhaAderencia {

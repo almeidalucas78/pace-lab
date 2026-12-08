@@ -216,6 +216,9 @@ class PlannedSession(Base):
     target_pace_max_s_km: Mapped[float | None] = mapped_column(Float)  # ritmo mais lento aceito (s/km)
     target_hr_zone: Mapped[str | None] = mapped_column(String(5))  # z1 a z5
     target_rpe: Mapped[float | None] = mapped_column(Float)  # 1 a 10
+    # etapas: [{"tipo": "aquecimento"|"tiros"|"desaquecimento", "repeticoes", "distancia_km", "duracao_min",
+    # "ritmo_min_s_km", "ritmo_max_s_km", "recuperacao_min"}]; os tiros são avaliados um a um (ADR 0022)
+    steps: Mapped[list | None] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(String(20), default="planejada")  # planejada, cancelada
     notes: Mapped[str | None] = mapped_column(Text)
 

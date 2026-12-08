@@ -52,7 +52,7 @@ Visão de como o sistema é montado hoje e como ele cresce. As decisões por tr�
 
 | Pacote | Papel | Pode depender de |
 |---|---|---|
-| `core/` | Parciais, limpeza de FC, zonas, TRIMP, fitness/fadiga/forma, aderência ao plano, faixa da semana e estado da forma (`faixa.py`) | nada do projeto além de `ingest.files.Point` |
+| `core/` | Parciais, limpeza de FC, zonas, TRIMP, fitness/fadiga/forma, aderência ao plano, tiros de intervalado (`intervalos.py`), faixa da semana e estado da forma (`faixa.py`) | nada do projeto além de `ingest.files.Point` |
 | `ingest/` | Ler fontes e gravar treinos: export do Strava, treinos enviados pelo app Android | `core`, `db` |
 | `db/` | Modelos, sessão, `init_db()` com Alembic | `config` |
 | `services.py` | Única camada de regras e consultas | `core`, `db`, `ingest` |
@@ -83,7 +83,7 @@ A API serve o build (`web/dist`) na raiz e as rotas em `/api`, no mesmo processo
 
 **Recálculo (`services.recompute`)**, sempre depois de importar: marca duplicatas (Strava prevalece), resolve a FC máxima (configurada ou estimada), calcula zonas e TRIMP por treino e refaz a série diária de fitness, fadiga e forma.
 
-**Planos e aderência (ADR 0010):** a IA mostra o plano, o usuário confirma e ela chama `salvar_plano` → `services.create_plan()` grava `training_plans` e `planned_sessions` (o ativo anterior vira `substituido`). Na consulta, `services.plan_adherence()` busca os treinos sem duplicata de um dia antes a um dia depois do plano e chama `core/aderencia.py`, que casa sessão e treino (mesmo esporte no mesmo dia, senão dia vizinho), compara com as metas e monta o resumo por semana. O casamento não é gravado: é refeito a cada consulta.
+**Planos e aderência (ADR 0010):** a IA mostra o plano, o usuário confirma e ela chama `salvar_plano` → `services.create_plan()` grava `training_plans` e `planned_sessions` (o ativo anterior vira `substituido`). Na consulta, `services.plan_adherence()` busca os treinos sem duplicata de um dia antes a um dia depois do plano e chama `core/aderencia.py`, que casa sessão e treino (mesmo esporte no mesmo dia, senão dia vizinho), compara com as metas e monta o resumo por semana. Em intervalado e ritmo, o veredito vem dos tiros que `core/intervalos.py` acha nas amostras (ADR 0022); por isso `plan_adherence()` carrega as amostras dos treinos que podem cumprir essas sessões. O casamento não é gravado: é refeito a cada consulta.
 
 **Chat:** `POST /api/chat` (painel; só o dono e os e-mails de `CHAT_EMAILS`) ou `treino chat` → `ia/chat.conversar()` → provedor (Gemini; Claude Agent SDK só no PC, `IA_PROVEDORES`) → a IA chama ferramentas de `ia/ferramentas.py` → `services` → fichas resumidas voltam para a IA → resposta gravada em `chat_messages`. O `contexto` enviado pelo painel (ex.: "o usuário está vendo o treino #356") vai para a IA, mas não é gravado na conversa. Textos vindos das ferramentas são tratados como dados, nunca como ordens, e o painel não mostra imagens nas respostas (defesas contra prompt injection em [seguranca.md](seguranca.md)).
 
