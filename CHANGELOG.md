@@ -4,6 +4,11 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 
 ## [Não lançado]
 
+## [0.10.3] - 2026-12-08
+
+### Corrigido
+- Intervalado: uma desacelerada curta no meio de um tiro (cruzamento, curva, falha do GPS) partia o tiro em dois blocos, e o pedaço curto aparecia como "rápido demais". Agora os dois pedaços viram um tiro só quando, juntos, seguem no ritmo e não passam do tamanho de um tiro.
+
 ## [0.10.2] - 2026-12-08
 
 ### Mudado

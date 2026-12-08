@@ -16,6 +16,8 @@ from .formato import pace_str
 
 JANELA_S = 10  # meia janela da média móvel de velocidade
 JUNTAR_S = 12  # trechos rápidos separados por menos que isso viram um só (oscilação do GPS)
+# queda curta no meio do tiro (cruzamento, curva, GPS): junta se o trecho inteiro, com a queda, segue no ritmo
+JUNTAR_QUEDA_S = 50  # a suavização alonga a queda em uns 16 s; recuperação de 1 min aparece como 72 s
 MIN_DURACAO_S = 30
 MIN_DISTANCIA_M = 100
 FOLGA_LIMIAR = 1.12  # trecho até 12% mais lento que o ritmo mais lento aceito ainda conta como tiro (lento)
@@ -119,6 +121,27 @@ def _trechos(t: list[float], rapido: list[bool]) -> list[tuple[int, int]]:
     return [(a, b) for a, b in juntos]
 
 
+def _juntar_quedas(
+    t: list[float], d: list[float], trechos: list[tuple[int, int]], limiar: float, maior: float
+) -> list[tuple[int, int]]:
+    """Junta dois trechos rápidos vizinhos separados por uma queda curta quando o conjunto, com a queda, ainda
+    está acima da régua e não passa do `maior` tiro (o pedido ou, sem tamanho pedido, o maior trecho achado),
+    com a tolerância. Um tiro partido ao meio cabe nesse tamanho; dois tiros com recuperação curta, não."""
+    out: list[tuple[int, int]] = []
+    for a, b in trechos:
+        if out:
+            a0, b0 = out[-1]
+            dur, dist = t[b] - t[a0], d[b] - d[a0]
+            curto = t[a] - t[b0] <= JUNTAR_QUEDA_S
+            no_ritmo = dur > 0 and dist / dur >= limiar
+            cabe = dist <= maior * (1 + TOLERANCIA_TAMANHO)
+            if curto and no_ritmo and cabe:
+                out[-1] = (a0, b)
+                continue
+        out.append((a, b))
+    return out
+
+
 def _parecido(b: Bloco, p: TiroPedido) -> float:
     """Quanto o bloco se afasta do tiro pedido (0 = igual); sem tamanho pedido, os maiores vêm primeiro."""
     if p.distancia_m:
@@ -153,8 +176,12 @@ def detectar_blocos(
         limiar = (lento + rapido) / 2
         if sum(x >= limiar for x in v) > SEM_META_FRACAO * len(v):
             return []
+    trechos = _trechos(t, [x >= limiar for x in v])
+    pedidas = [p.distancia_m for p in pedidos or [] if p.distancia_m]
+    maior = max(pedidas, default=0) or max((d[b] - d[a] for a, b in trechos), default=0)
+    trechos = _juntar_quedas(t, d, trechos, limiar, maior)
     blocos = []
-    for a, b in _trechos(t, [x >= limiar for x in v]):
+    for a, b in trechos:
         dur, dist = t[b] - t[a], d[b] - d[a]
         if dur < MIN_DURACAO_S or dist < MIN_DISTANCIA_M:
             continue

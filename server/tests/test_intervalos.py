@@ -61,6 +61,17 @@ def test_tiro_lento_e_tiro_que_falta():
     assert r["feitos"] == 2 and not r["ok"]
 
 
+def test_queda_curta_no_meio_do_tiro_nao_parte_o_tiro():
+    """Uma desacelerada de 15 s no meio do terceiro tiro (cruzamento, curva) não vira dois blocos."""
+    partido = serie([AQUECIMENTO, TIRO, TROTE, TIRO, TROTE, (120, 272), (15, 600), (330, 286), DESAQUECIMENTO])
+    for r in (analisar(partido, [], 280, 290), analisar(partido, pedidos_das_etapas(ETAPAS))):
+        assert r["feitos"] == 3 and r["ok"]
+        assert 1500 < r["tiros"][2]["distancia_m"] < 1700
+    # recuperação de 1 min continua separando os tiros, mesmo curtos e com recuperação curta
+    quatrocentos = serie([AQUECIMENTO] + [(113, 282), TROTE] * 5 + [DESAQUECIMENTO])
+    assert analisar(quatrocentos, [], 280, 290)["feitos"] == 5
+
+
 def test_corrida_continua_no_ritmo_nao_passa_por_intervalado():
     continua = serie([(8 * 285, 285)])
     r = analisar(continua, pedidos_das_etapas(ETAPAS))
