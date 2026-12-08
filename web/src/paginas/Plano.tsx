@@ -8,7 +8,7 @@ import { Estado } from '../componentes/Estado'
 import { EtiquetaFaixa } from '../componentes/Etiquetas'
 import { GraficoSemanasFaixa, resumoFaixas } from '../componentes/GraficoSemanasFaixa'
 import { IconeSeta } from '../componentes/Icones'
-import { ListaSemana, resumoDaSemana } from '../componentes/ListaSemana'
+import { resumoDaSemana } from '../componentes/ListaSemana'
 import { hojeLocal, SemanasPlano, segundaDa } from '../componentes/SemanasPlano'
 import { useDescreverPagina, useFalarNoChat } from '../contexto'
 import { dataExtenso, numero } from '../util/formato'
@@ -227,34 +227,24 @@ function VerPlano({ plano, aderencia }: { plano: TPlano; aderencia: Aderencia | 
       </div>
       {aderencia?.observacao && <div className="fraco pequeno">{aderencia.observacao}</div>}
 
-      <div className="fila">
-        <div className="largo">
-          <section className="cartao cartao-col" style={{ gap: 8 }}>
-            {semana && (
-              <>
-                <div className="cartao-cab">
-                  <h2 className="titulo-treino" style={{ margin: 0 }}>Esta semana</h2>
-                  <span className="rotulo">{[resumo, 'toque numa sessão para ver detalhes'].filter(Boolean).join(' · ')}</span>
-                </div>
-                <ListaSemana sessoes={plano.sessoes ?? []} aderencia={aderencia} hoje={hoje} comStatus />
-              </>
-            )}
-            <details className="todas-semanas" open={!semana}>
-              <summary>Todas as sessões do plano</summary>
-              <div style={{ marginTop: 12 }}>
-                <SemanasPlano sessoes={plano.sessoes ?? []} aderencia={aderencia} />
-              </div>
-            </details>
-          </section>
+      <section className="cartao cartao-col calendario-plano" style={{ gap: 12 }}>
+        <div className="cartao-cab">
+          <h2 className="titulo-treino" style={{ margin: 0 }}>Calendário do plano</h2>
+          <span className="rotulo">
+            {[semana && resumo && `esta semana: ${resumo}`, 'toque numa sessão para ver detalhes'].filter(Boolean).join(' · ')}
+          </span>
         </div>
-        <div className="estreito"><ComoFunciona plano={plano} /></div>
-      </div>
+        <SemanasPlano sessoes={plano.sessoes ?? []} aderencia={aderencia} />
+      </section>
 
       <div className="fila">
         {aderencia && aderencia.semanas.length > 0 && (
           <div className="largo"><section className="cartao"><SemanasDoPlano a={aderencia} ind={ind.data} /></section></div>
         )}
-        <div className="estreito"><PlanosAnteriores atual={plano.id} /></div>
+        <div className="estreito pilha" style={{ gap: 20 }}>
+          <ComoFunciona plano={plano} />
+          <PlanosAnteriores atual={plano.id} />
+        </div>
       </div>
     </div>
   )

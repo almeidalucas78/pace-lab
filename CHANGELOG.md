@@ -4,6 +4,12 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 
 ## [Não lançado]
 
+## [0.10.1] - 2026-12-08
+
+### Mudado
+- Visão geral: abre com o **último treino** (em destaque, de qualquer esporte, mostrando a sessão do plano que ele cumpriu) e o **próximo treino** do plano (quando é, metas, zona de FC e "Como fazer"). Os números (forma, semana e carga) vêm logo abaixo.
+- Plano: o calendário ocupa a largura toda e virou uma grade de calendário de fato, com os dias da semana no topo, o número do dia em cada quadrado e o dia de hoje marcado. No celular, vira uma lista por dia. "Como o plano funciona" e os planos anteriores foram para baixo.
+
 ## [0.10.0] - 2026-12-08 (fase 10)
 
 ### Adicionado
