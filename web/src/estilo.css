@@ -480,3 +480,15 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .link-seta.limpo { padding: 0; background: none; border: 0; cursor: pointer; font-family: inherit; }
 .todas-semanas > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 0.93rem; }
 .todas-semanas:not([open]) > summary { color: var(--texto-2); }
+
+/* cartão de proposta no chat (fase 10, decisão 5) */
+.cartao-proposta { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding: 16px; border-radius: var(--raio); border: 1.5px solid var(--feito); background: var(--superficie); }
+.proposta-itens { display: flex; flex-direction: column; }
+.proposta-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+.proposta-item-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.proposta-item-meta { display: flex; gap: 6px; align-items: baseline; font-weight: 600; white-space: nowrap; }
+.proposta-item-meta s { color: var(--texto-2); font-weight: 500; }
+.proposta-item.riscado strong, .proposta-item.riscado .proposta-item-meta { text-decoration: line-through; color: var(--texto-2); }
+.proposta-semana { font-size: 0.9rem; }
+.proposta-botoes { gap: 12px; align-items: center; flex-wrap: wrap; }
+.proposta-botoes .botao { flex: 1 1 auto; }

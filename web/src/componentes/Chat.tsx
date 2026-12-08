@@ -6,6 +6,7 @@ import { api } from '../api/cliente'
 import { useConversa, useConversas, useOpcoesChat } from '../api/consultas'
 import type { Conversa, MensagemChat, ProvedorIA, RespostaChat } from '../api/tipos'
 import { useContextoPagina } from '../contexto'
+import { CartaoProposta } from './CartaoProposta'
 import { IconeAbrir, IconeEnviar, IconeFechar, IconeMais, Logo } from './Icones'
 
 // Ferramentas que gravam algo: depois delas, os dados da tela são recarregados.
@@ -17,6 +18,7 @@ const NOMES_FERRAMENTAS: Record<string, string> = {
   ver_sensacoes: 'sensações', status_sincronizacao: 'sincronização', salvar_plano: 'salvou o plano',
   plano_atual: 'plano', aderencia_plano: 'aderência', alterar_plano: 'alterou o plano', alterar_sessao: 'alterou sessão',
   adicionar_sessao: 'acrescentou sessão', arquivar_plano: 'arquivou o plano', listar_planos: 'planos',
+  propor_mudancas: 'propôs mudanças', faixa_da_semana: 'faixa da semana',
 }
 
 const NOME_PROVEDOR: Record<ProvedorIA, string> = { claude: 'Claude', gemini: 'Gemini' }
@@ -36,12 +38,16 @@ export function limparEmojis(texto: string): string {
   return texto.replace(MARCA_DE_ITEM, '\n- ').replace(CODIGO_EMOJI, '$1').replace(/\n{3,}/g, '\n\n')
 }
 
-function Mensagem({ m }: { m: Pick<MensagemChat, 'papel' | 'texto' | 'ferramentas'> }) {
+function Mensagem({ m, conversaId }: {
+  m: Pick<MensagemChat, 'papel' | 'texto' | 'ferramentas' | 'id' | 'proposta'>
+  conversaId?: number | null
+}) {
   if (m.papel === 'user') return <div className="msg user">{m.texto}</div>
   return (
     <div className="msg assistant">
       <div className="msg-autor"><Logo tamanho={16} /> Treinador</div>
       <Markdown remarkPlugins={[remarkGfm]} disallowedElements={SEM_IMAGENS}>{limparEmojis(m.texto)}</Markdown>
+      {m.proposta && conversaId != null && <CartaoProposta proposta={m.proposta} conversaId={conversaId} mensagemId={m.id} />}
       {m.ferramentas?.length ? (
         <div className="ferramentas">
           consultou
@@ -84,7 +90,10 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
         mensagens: [
           ...(antes?.mensagens ?? []),
           { papel: 'user', texto: mensagem, quando: '', ferramentas: null },
-          { papel: 'assistant', texto: r.resposta, quando: '', ferramentas: r.ferramentas },
+          {
+            id: r.mensagem_id, papel: 'assistant', texto: r.resposta, quando: '', ferramentas: r.ferramentas,
+            ...(r.proposta ? { proposta: r.proposta } : {}),
+          },
         ],
       }))
       setConversaId(r.conversa_id)
@@ -165,7 +174,7 @@ export function Chat({ fechar, pagina }: { fechar?: () => void; pagina?: boolean
             </p>
           </div>
         )}
-        {mensagens.map((m, i) => <Mensagem key={i} m={m} />)}
+        {mensagens.map((m, i) => <Mensagem key={m.id ?? `nova-${i}`} m={m} conversaId={conversaId} />)}
         {enviar.isPending && (
           <>
             <Mensagem m={{ papel: 'user', texto: enviar.variables ?? '', ferramentas: null }} />

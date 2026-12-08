@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import inspect
 import typing
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -53,6 +55,20 @@ class Ferramenta:
 
 
 REGISTRO: list[Ferramenta] = []
+
+# Propostas de mudança feitas durante uma resposta do chat do painel: `conversar` abre a coleta e grava a última
+# na mensagem (meta), de onde o painel mostra o cartão. Fora do chat (MCP, testes) ninguém coleta.
+_propostas: ContextVar[list[dict] | None] = ContextVar("propostas_do_chat", default=None)
+
+
+@contextmanager
+def coletando_propostas() -> Iterator[list[dict]]:
+    lista: list[dict] = []
+    marca = _propostas.set(lista)
+    try:
+        yield lista
+    finally:
+        _propostas.reset(marca)
 
 
 def ferramenta(descricao: str, somente_leitura: bool = True):
@@ -347,6 +363,54 @@ def aderencia_plano(plano_id: PlanoId = None) -> dict:
         return services.plan_adherence(s, atual(s), plano_id)
 
 
+_NOMES_METAS = {
+    "distancia_km": "target_distance_km",
+    "duracao_min": "target_duration_min",
+    "ritmo_min": "target_pace_min_s_km",
+    "ritmo_max": "target_pace_max_s_km",
+    "zona_fc": "target_hr_zone",
+    "esforco": "target_rpe",
+    "descricao": "description",
+    "notas": "notes",
+}
+Limpar = Annotated[
+    list[Literal["distancia_km", "duracao_min", "ritmo_min", "ritmo_max", "zona_fc", "esforco", "descricao", "notas"]]
+    | None,
+    Field(description="metas a apagar"),
+]
+
+
+def _mudancas_sessao(
+    dia: str | None = None,
+    tipo: str | None = None,
+    descricao: str | None = None,
+    distancia_km: float | None = None,
+    duracao_min: float | None = None,
+    ritmo_min: str | None = None,
+    ritmo_max: str | None = None,
+    zona_fc: str | None = None,
+    esforco: float | None = None,
+    notas: str | None = None,
+    limpar: typing.Sequence[str] | None = None,
+) -> dict[str, object]:
+    """Campos informados de uma alteração de sessão, com os nomes do services (None em `limpar` apaga a meta)."""
+    campos = {
+        "day": date.fromisoformat(dia) if dia else None,
+        "kind": tipo,
+        "description": descricao,
+        "target_distance_km": distancia_km,
+        "target_duration_min": duracao_min,
+        "target_pace_min_s_km": services.parse_pace(ritmo_min),
+        "target_pace_max_s_km": services.parse_pace(ritmo_max),
+        "target_hr_zone": zona_fc,
+        "target_rpe": esforco,
+        "notes": notas,
+    }
+    mudancas: dict[str, object] = {k: v for k, v in campos.items() if v is not None}
+    mudancas.update({_NOMES_METAS[c]: None for c in limpar or []})
+    return mudancas
+
+
 @ferramenta(
     "Ajuste pontual numa sessão existente: mover de dia, mudar metas, cancelar ou reativar. Só os campos "
     "informados mudam; para apagar uma meta, ponha o nome do campo em 'limpar'.",
@@ -364,40 +428,23 @@ def alterar_sessao(
     zona_fc: Zona | None = None,
     esforco: Annotated[float | None, Field(ge=1, le=10)] = None,
     notas: str | None = None,
-    limpar: Annotated[
-        list[
-            Literal["distancia_km", "duracao_min", "ritmo_min", "ritmo_max", "zona_fc", "esforco", "descricao", "notas"]
-        ]
-        | None,
-        Field(description="metas a apagar"),
-    ] = None,
+    limpar: Limpar = None,
     cancelar: bool = False,
     reativar: bool = False,
 ) -> dict:
-    campos = {
-        "day": date.fromisoformat(dia) if dia else None,
-        "kind": tipo,
-        "description": descricao,
-        "target_distance_km": distancia_km,
-        "target_duration_min": duracao_min,
-        "target_pace_min_s_km": services.parse_pace(ritmo_min),
-        "target_pace_max_s_km": services.parse_pace(ritmo_max),
-        "target_hr_zone": zona_fc,
-        "target_rpe": esforco,
-        "notes": notas,
-    }
-    mudancas: dict[str, object] = {k: v for k, v in campos.items() if v is not None}
-    nomes = {
-        "distancia_km": "target_distance_km",
-        "duracao_min": "target_duration_min",
-        "ritmo_min": "target_pace_min_s_km",
-        "ritmo_max": "target_pace_max_s_km",
-        "zona_fc": "target_hr_zone",
-        "esforco": "target_rpe",
-        "descricao": "description",
-        "notas": "notes",
-    }
-    mudancas.update({nomes[c]: None for c in limpar or []})
+    mudancas = _mudancas_sessao(
+        dia=dia,
+        tipo=tipo,
+        descricao=descricao,
+        distancia_km=distancia_km,
+        duracao_min=duracao_min,
+        ritmo_min=ritmo_min,
+        ritmo_max=ritmo_max,
+        zona_fc=zona_fc,
+        esforco=esforco,
+        notas=notas,
+        limpar=limpar,
+    )
     with session_scope() as s:
         return services.update_session(s, atual(s), sessao_id, mudancas, cancel=cancelar, reactivate=reativar)
 
@@ -406,6 +453,75 @@ def alterar_sessao(
 def adicionar_sessao(sessao: SessaoIn, plano_id: PlanoId = None) -> dict:
     with session_scope() as s:
         return services.add_session(s, atual(s), plano_id, _sessao_para_servico(sessao))
+
+
+class AlteracaoIn(BaseModel):
+    """Mudança numa sessão existente do plano ativo; só os campos informados mudam."""
+
+    sessao_id: Annotated[int, Field(description="id da sessão (veja plano_atual)")]
+    dia: Data = None
+    tipo: TipoSessao | None = None
+    descricao: str | None = None
+    distancia_km: Annotated[float | None, Field(gt=0, le=100)] = None
+    duracao_min: Annotated[float | None, Field(gt=0, le=600)] = None
+    ritmo_min: Ritmo = None
+    ritmo_max: Ritmo = None
+    zona_fc: Zona | None = None
+    esforco: Annotated[float | None, Field(ge=1, le=10)] = None
+    notas: str | None = None
+    limpar: Limpar = None
+    cancelar: bool = False
+    reativar: bool = False
+
+
+@ferramenta(
+    "Propõe ajustes no plano ativo SEM gravar nada: mover, encurtar, cancelar, reativar ou acrescentar sessões. "
+    "Valida as mudanças e devolve a faixa de cada semana afetada antes e depois. No painel, a proposta aparece "
+    "como um cartão com 'Salvar no plano' e 'Agora não': é o usuário quem salva. Use esta ferramenta (e não "
+    "alterar_sessao ou adicionar_sessao) para ajustes pedidos pelo painel. Explique em poucas linhas o porquê.",
+)
+def propor_mudancas(
+    resumo: Annotated[str, Field(min_length=1, max_length=300, description="o porquê, numa frase")],
+    alterar: Annotated[list[AlteracaoIn] | None, Field(max_length=30)] = None,
+    adicionar: Annotated[list[SessaoIn] | None, Field(max_length=14)] = None,
+) -> dict:
+    alteracoes = [
+        {
+            "sessao_id": a.sessao_id,
+            "mudancas": _mudancas_sessao(
+                **a.model_dump(
+                    include={
+                        "dia",
+                        "tipo",
+                        "descricao",
+                        "distancia_km",
+                        "duracao_min",
+                        "ritmo_min",
+                        "ritmo_max",
+                        "zona_fc",
+                        "esforco",
+                        "notas",
+                        "limpar",
+                    }
+                )
+            ),
+            "cancelar": a.cancelar,
+            "reativar": a.reativar,
+        }
+        for a in (AlteracaoIn.model_validate(x) for x in alterar or [])
+    ]
+    novas = [_sessao_para_servico(x) for x in adicionar or []]
+    with session_scope() as s:
+        proposta = services.propose_changes(s, atual(s), None, alteracoes, novas, resumo)
+    coleta = _propostas.get()
+    if coleta is not None:
+        coleta.append(proposta)
+    return {
+        **services.proposal_public(proposta),
+        "aviso": "Nada foi gravado. No painel, o usuário salva pelo cartão; não repita estas mudanças com "
+        "alterar_sessao ou adicionar_sessao. Fora do painel (treino chat, MCP), peça confirmação por texto e "
+        "grave com alterar_sessao e adicionar_sessao.",
+    }
 
 
 @ferramenta(

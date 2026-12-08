@@ -156,7 +156,13 @@ async def chat(body: ChatIn, conta: Conta = Depends(auth)):
             raise HTTPException(403, "o chat está liberado só para o dono do Pace Lab por enquanto")
     try:
         return await conversar(
-            body.mensagem, body.conversa_id, body.provedor, conta.settings, contexto=body.contexto, conta=conta
+            body.mensagem,
+            body.conversa_id,
+            body.provedor,
+            conta.settings,
+            contexto=body.contexto,
+            conta=conta,
+            painel=True,
         )
     except ProvedorIndisponivel as e:
         raise HTTPException(400, str(e)) from e
@@ -177,6 +183,22 @@ def conversa(conversa_id: int, conta: Conta = Depends(auth)):
     if d is None:
         raise HTTPException(404, "conversa não encontrada")
     return d
+
+
+class DecisaoIn(BaseModel):
+    salvar: bool = Field(description="true grava as mudanças no plano; false descarta a proposta")
+
+
+@api.post("/chat/conversas/{conversa_id}/mensagens/{mensagem_id}/proposta")
+def decidir_proposta(conversa_id: int, mensagem_id: int, body: DecisaoIn, conta: Conta = Depends(auth)):
+    """Botões do cartão de proposta: "Salvar no plano" ou "Agora não" (fase 10, decisão 5)."""
+    try:
+        with session_scope() as s:
+            return services.decide_proposal(s, conta, conversa_id, mensagem_id, body.salvar)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
 
 
 @api.get("/sensacoes")

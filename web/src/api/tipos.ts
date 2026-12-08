@@ -242,6 +242,7 @@ export interface Aderencia {
     km_corrida_previstos: number
     proporcao: number | null
     faixa: EstadoFaixa
+    faixa_km: [number, number] | null
   }[]
   sessoes: LinhaAderencia[]
   extras: { treino_id: number; dia: string; esporte: Esporte; nome: string | null; distancia_km: number | null }[]
@@ -265,10 +266,32 @@ export interface ConversaResumo {
 }
 
 export interface MensagemChat {
+  id?: number // falta na mensagem mostrada antes de a conversa recarregar
   papel: 'user' | 'assistant'
   texto: string
   quando: string
   ferramentas: string[] | null
+  proposta?: Proposta
+}
+
+/** Faixa de uma semana numa proposta (antes ou depois das mudanças). */
+export interface SemanaProposta {
+  feito: number
+  previsto: number
+  proporcao: number | null
+  estado: EstadoFaixa
+  rotulo: string
+  tom: Tom
+  faixa_km: [number, number] | null
+}
+
+/** Mudanças no plano propostas pela IA (`services.propose_changes`): nada é gravado até salvar. */
+export interface Proposta {
+  plano_id: number
+  resumo: string
+  itens: { acao: 'alterar' | 'cancelar' | 'reativar' | 'adicionar'; antes: SessaoPlano | null; depois: SessaoPlano }[]
+  semanas: { semana: string; antes: SemanaProposta; depois: SemanaProposta }[]
+  estado: 'pendente' | 'salva' | 'descartada'
 }
 
 export interface Conversa extends ConversaResumo {
@@ -281,4 +304,6 @@ export interface RespostaChat {
   provedor: ProvedorIA
   resposta: string
   ferramentas: string[]
+  mensagem_id: number
+  proposta: Proposta | null
 }

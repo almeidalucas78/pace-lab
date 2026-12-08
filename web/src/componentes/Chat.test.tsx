@@ -189,3 +189,61 @@ describe('limparEmojis', () => {
     expect(limparEmojis('ritmo 5:30/km e Z2: leve')).toBe('ritmo 5:30/km e Z2: leve')
   })
 })
+
+describe('proposta de mudanças no plano', () => {
+  const semana = (previsto: number, proporcao: number, estado: string, rotulo: string, tom: string) => ({
+    feito: 6, previsto, proporcao, estado, rotulo, tom, faixa_km: [16, 26],
+  })
+  const proposta = {
+    plano_id: 1, resumo: 'joelho', estado: 'pendente',
+    itens: [
+      { acao: 'alterar', antes: { id: 3, dia: '2026-12-12', dia_semana: 'sáb', esporte: 'run', tipo: 'longao', distancia_km: 19 },
+        depois: { id: 3, dia: '2026-12-12', dia_semana: 'sáb', esporte: 'run', tipo: 'longao', distancia_km: 17 } },
+      { acao: 'cancelar', antes: { id: 2, dia: '2026-12-10', dia_semana: 'qui', esporte: 'run', tipo: 'regenerativo', distancia_km: 4 },
+        depois: { id: 2, dia: '2026-12-10', dia_semana: 'qui', esporte: 'run', tipo: 'regenerativo', distancia_km: 4, status: 'cancelada' } },
+    ],
+    semanas: [{ semana: '2026-12-07', antes: semana(35, 1.33, 'no_limite', 'No limite', 'atencao'),
+      depois: semana(31, 1.18, 'na_faixa', 'Na faixa', 'bom') }],
+  }
+
+  it('mostra o cartão, salva só pelo botão e marca como salva', async () => {
+    const decisoes: unknown[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const u = String(url)
+      if (u.endsWith('/api/chat') && init?.method === 'POST') {
+        return json({ conversa_id: 7, provedor: 'gemini', resposta: 'Encurtei o longão.', ferramentas: ['propor_mudancas'],
+          mensagem_id: 42, proposta })
+      }
+      if (u.endsWith('/api/chat/conversas/7/mensagens/42/proposta')) {
+        decisoes.push(JSON.parse(String(init?.body)))
+        return json({ ...proposta, estado: 'salva' })
+      }
+      if (u.endsWith('/api/chat/conversas/7')) {
+        return json({ id: 7, titulo: 'x', provedor: 'gemini', atualizada: '', criada: '', mensagens: [
+          { id: 41, papel: 'user', texto: 'alivia o sábado?', quando: '', ferramentas: null },
+          { id: 42, papel: 'assistant', texto: 'Encurtei o longão.', quando: '', ferramentas: ['propor_mudancas'], proposta },
+        ] })
+      }
+      if (u.endsWith('/api/chat/conversas')) return json([])
+      return json({}, 404)
+    })
+    const div = await montar()
+    await digitarEEnviar(div, 'alivia o sábado?')
+    await espera(100)
+    const cartao = div.querySelector('.cartao-proposta')!
+    expect(cartao.textContent).toContain('Proposta · semana de 7 dez')
+    expect(cartao.textContent).toContain('Na faixa · 1,18')
+    expect(cartao.textContent).toContain('sáb 12 dez · Longão')
+    expect(cartao.querySelector('s')!.textContent).toBe('19 km') // meta antiga riscada
+    expect(cartao.querySelector('.proposta-item.riscado')!.textContent).toContain('cancelada')
+    expect(cartao.textContent).toContain('35 km · 1,33')
+    expect(decisoes).toEqual([]) // nada gravado ainda
+
+    const salvar = [...cartao.querySelectorAll('button')].find((b) => b.textContent === 'Salvar no plano')!
+    await act(async () => { salvar.click() })
+    await espera(50)
+    expect(decisoes).toEqual([{ salvar: true }])
+    expect(div.querySelector('.cartao-proposta')!.textContent).toContain('Salvo no plano.')
+    expect([...div.querySelectorAll('.cartao-proposta button')]).toHaveLength(0)
+  })
+})
