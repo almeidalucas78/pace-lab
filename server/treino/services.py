@@ -14,7 +14,16 @@ from sqlalchemy.orm import Session, selectinload
 from .config import Settings
 from .conta import Conta, da_conta
 from .core.aderencia import Sessao, Treino, aderencia
-from .core.faixa import ROTULO_FORMA, SEMANAS_BASE, TOM_FORMA, Faixa, estado_da_forma, faixa
+from .core.faixa import (
+    ROTULO_FAIXA,
+    ROTULO_FORMA,
+    SEMANAS_BASE,
+    TOM_FAIXA,
+    TOM_FORMA,
+    Faixa,
+    estado_da_forma,
+    faixa,
+)
 from .core.formato import pace_str
 from .core.load import (
     ENDURANCE_SPORTS,
@@ -713,10 +722,12 @@ def conversation_detail(session: Session, conta: Conta, conversation_id: int) ->
         "criada": _local(c.created_utc, conta),
         "mensagens": [
             {
+                "id": m.id,
                 "papel": m.role,
                 "texto": m.content,
                 "quando": _local(m.created_utc, conta),
                 "ferramentas": (m.meta or {}).get("ferramentas"),
+                **({"proposta": proposal_public(m.meta["proposta"])} if m.meta and m.meta.get("proposta") else {}),
             }
             for m in c.messages
         ],
@@ -956,7 +967,7 @@ def link_plans_to_conversation(session: Session, conta: Conta, conversation_id: 
         p.conversation_id = conversation_id
 
 
-def _faixa_das_semanas(session: Session, conta: Conta, plan: TrainingPlan, rep: dict, today: date) -> None:
+def _faixa_das_semanas(session: Session, conta: Conta, sessoes: list[Sessao], rep: dict, today: date) -> None:
     """Acrescenta a cada semana do relatório de aderência os km de corrida (feitos e previstos: feito mais o
     que falta do plano) e a faixa contra as 4 semanas anteriores. As semanas futuras entram com o planejado,
     e cada uma serve de base para as seguintes, como o plano foi pensado (decisão 2 da fase 10)."""
@@ -975,7 +986,7 @@ def _faixa_das_semanas(session: Session, conta: Conta, plan: TrainingPlan, rep: 
         d = a.start_utc.astimezone(tz).date()
         if d <= today:
             km[d - timedelta(days=d.weekday())] += (a.distance_m or 0) / 1000
-    alvo = {s.id: s.target_distance_km or 0.0 for s in plan.sessions if s.sport == "run"}
+    alvo = {s.id: s.target_distance_km or 0.0 for s in sessoes if s.sport == "run"}
     falta: dict[date, float] = defaultdict(float)
     for linha in rep["sessoes"]:
         if linha["status"] in ("futura", "pendente_hoje") and linha["sessao_id"] in alvo:
@@ -998,11 +1009,31 @@ def _faixa_das_semanas(session: Session, conta: Conta, plan: TrainingPlan, rep: 
             km_corrida_previstos=round(f.previsto, 1),
             proporcao=f.proporcao,
             faixa=f.estado,
+            faixa_km=[round(f.minimo, 1), round(f.maximo, 1)]
+            if f.minimo is not None and f.maximo is not None
+            else None,
         )
 
 
-def plan_adherence(session: Session, conta: Conta, plan_id: int | None = None, today: date | None = None) -> dict:
-    plan = get_plan(session, conta, plan_id)
+def _sessao_core(s: PlannedSession) -> Sessao:
+    return Sessao(
+        id=s.id,
+        day=s.day,
+        sport=s.sport,
+        kind=s.kind,
+        status=s.status,
+        description=s.description,
+        target_distance_km=s.target_distance_km,
+        target_duration_min=s.target_duration_min,
+        target_pace_min_s_km=s.target_pace_min_s_km,
+        target_pace_max_s_km=s.target_pace_max_s_km,
+        target_hr_zone=s.target_hr_zone,
+        target_rpe=s.target_rpe,
+    )
+
+
+def _relatorio_plano(session: Session, conta: Conta, plan: TrainingPlan, sessoes: list[Sessao], today: date) -> dict:
+    """Aderência e faixa de cada semana para uma lista de sessões (as do banco ou uma versão simulada)."""
     tz = conta.tz
     lo = datetime.combine(plan.start_date - timedelta(days=1), datetime.min.time(), tzinfo=tz)
     hi = datetime.combine(plan.end_date + timedelta(days=2), datetime.min.time(), tzinfo=tz)
@@ -1027,31 +1058,177 @@ def plan_adherence(session: Session, conta: Conta, plan_id: int | None = None, t
                 rpe=a.rpe,
             )
         )
-    sessoes = [
-        Sessao(
-            id=s.id,
-            day=s.day,
-            sport=s.sport,
-            kind=s.kind,
-            status=s.status,
-            description=s.description,
-            target_distance_km=s.target_distance_km,
-            target_duration_min=s.target_duration_min,
-            target_pace_min_s_km=s.target_pace_min_s_km,
-            target_pace_max_s_km=s.target_pace_max_s_km,
-            target_hr_zone=s.target_hr_zone,
-            target_rpe=s.target_rpe,
-        )
-        for s in plan.sessions
-    ]
-    today = today or datetime.now(tz).date()
     rep = aderencia(sessoes, treinos, plan.start_date, plan.end_date, today)
-    _faixa_das_semanas(session, conta, plan, rep, today)
+    _faixa_das_semanas(session, conta, sessoes, rep, today)
+    return rep
+
+
+def plan_adherence(session: Session, conta: Conta, plan_id: int | None = None, today: date | None = None) -> dict:
+    plan = get_plan(session, conta, plan_id)
+    today = today or datetime.now(conta.tz).date()
+    rep = _relatorio_plano(session, conta, plan, [_sessao_core(s) for s in plan.sessions], today)
     _, origem = resolve_fc_max(session, conta)
     out = {"plano": plan_dict(plan, conta, with_sessions=False), **rep}
     if origem == "estimada":
         out["observacao"] = "zonas de FC calculadas com FC máxima ESTIMADA"
     return out
+
+
+# ---------- proposta de mudanças no plano feita pela IA no chat (fase 10, decisão 5) ----------
+
+_CAMPOS_SESSAO = (*SESSION_FIELDS, "status")
+
+
+def _copia_sessao(s: PlannedSession) -> PlannedSession:
+    """Cópia solta (fora da sessão do banco): dá para mudar e validar sem gravar nada."""
+    return PlannedSession(id=s.id, **{k: getattr(s, k) for k in _CAMPOS_SESSAO})
+
+
+def _semana_resumo(w: dict) -> dict:
+    return {
+        "feito": w["km_corrida_feitos"],
+        "previsto": w["km_corrida_previstos"],
+        "proporcao": w["proporcao"],
+        "estado": w["faixa"],
+        "rotulo": ROTULO_FAIXA[w["faixa"]],
+        "tom": TOM_FAIXA[w["faixa"]],
+        "faixa_km": w["faixa_km"],
+    }
+
+
+def _json_mudancas(mudancas: dict) -> dict:
+    return {k: v.isoformat() if isinstance(v, date) else v for k, v in mudancas.items()}
+
+
+def _de_json_mudancas(mudancas: dict) -> dict:
+    return {k: date.fromisoformat(v) if k == "day" and v else v for k, v in mudancas.items()}
+
+
+def propose_changes(
+    session: Session,
+    conta: Conta,
+    plan_id: int | None,
+    alteracoes: list[dict],
+    novas: list[dict],
+    resumo: str = "",
+    today: date | None = None,
+) -> dict:
+    """Simula mudanças no plano SEM gravar: valida com as mesmas regras de update_session e add_session e calcula
+    a faixa de cada semana afetada antes e depois. `alteracoes`: {"sessao_id", "mudancas" (campos de
+    SESSION_FIELDS), "cancelar", "reativar"}; `novas`: sessões no formato de add_session.
+    Devolve a proposta com o que for preciso para aplicar depois (`aplicar`)."""
+    plan = get_plan(session, conta, plan_id)
+    if plan.status != "ativo":
+        raise ValueError("só dá para propor mudanças no plano ativo")
+    today = today or datetime.now(conta.tz).date()
+    if not alteracoes and not novas:
+        raise ValueError("a proposta precisa de pelo menos uma mudança")
+    originais = {s.id: s for s in plan.sessions}
+    copias = {i: _copia_sessao(s) for i, s in originais.items()}
+    itens: list[dict] = []
+    dias: set[date] = set()
+    for alt in alteracoes:
+        sid = alt["sessao_id"]
+        if sid not in copias:
+            raise ValueError(f"sessão {sid} não é do plano ativo")
+        s = copias[sid]
+        for k, v in alt.get("mudancas", {}).items():
+            if k not in SESSION_FIELDS:
+                raise ValueError(f"campo desconhecido: {k}")
+            setattr(s, k, v)
+        if alt.get("cancelar"):
+            s.status = "cancelada"
+        elif alt.get("reativar"):
+            s.status = "planejada"
+        _check_session(s, plan)
+        acao = "cancelar" if alt.get("cancelar") else "reativar" if alt.get("reativar") else "alterar"
+        itens.append({"acao": acao, "antes": _session_dict(originais[sid]), "depois": _session_dict(s)})
+        dias |= {originais[sid].day, s.day}
+    for i, n in enumerate(novas, start=1):
+        s = PlannedSession(id=-i, status="planejada", **{k: n.get(k) for k in SESSION_FIELDS})
+        _check_session(s, plan)
+        itens.append({"acao": "adicionar", "antes": None, "depois": _session_dict(s)})
+        dias.add(s.day)
+
+    antes = _relatorio_plano(session, conta, plan, [_sessao_core(s) for s in originais.values()], today)
+    depois = _relatorio_plano(
+        session,
+        conta,
+        plan,
+        [_sessao_core(s) for s in copias.values()]
+        + [
+            _sessao_core(PlannedSession(id=-i, status="planejada", **{k: n.get(k) for k in SESSION_FIELDS}))
+            for i, n in enumerate(novas, start=1)
+        ],
+        today,
+    )
+    segundas = sorted({d - timedelta(days=d.weekday()) for d in dias})
+    por_semana_antes = {w["semana"]: w for w in antes["semanas"]}
+    por_semana_depois = {w["semana"]: w for w in depois["semanas"]}
+    semanas = [
+        {
+            "semana": seg.isoformat(),
+            "antes": _semana_resumo(por_semana_antes[seg.isoformat()]),
+            "depois": _semana_resumo(por_semana_depois[seg.isoformat()]),
+        }
+        for seg in segundas
+        if seg.isoformat() in por_semana_depois
+    ]
+    return {
+        "plano_id": plan.id,
+        "resumo": resumo,
+        "itens": sorted(itens, key=lambda x: x["depois"]["dia"]),
+        "semanas": semanas,
+        "estado": "pendente",
+        "aplicar": {
+            "alterar": [
+                {
+                    "sessao_id": alt["sessao_id"],
+                    "mudancas": _json_mudancas(alt.get("mudancas", {})),
+                    "cancelar": bool(alt.get("cancelar")),
+                    "reativar": bool(alt.get("reativar")),
+                }
+                for alt in alteracoes
+            ],
+            "adicionar": [_json_mudancas({k: n.get(k) for k in SESSION_FIELDS}) for n in novas],
+        },
+    }
+
+
+def proposal_public(proposta: dict) -> dict:
+    """A proposta como o painel vê: sem o bloco interno `aplicar`."""
+    return {k: v for k, v in proposta.items() if k != "aplicar"}
+
+
+def decide_proposal(session: Session, conta: Conta, conversation_id: int, message_id: int, salvar: bool) -> dict:
+    """Salva no plano (com update_session e add_session, tudo ou nada) ou descarta a proposta guardada na
+    mensagem do chat. Só a dona da conversa decide, e só uma vez."""
+    c = get_conversation(session, conta, conversation_id)
+    m = session.get(ChatMessage, message_id)
+    if c is None or m is None or m.conversation_id != c.id:
+        raise LookupError("mensagem não encontrada")
+    proposta = (m.meta or {}).get("proposta")
+    if not proposta:
+        raise LookupError("esta mensagem não tem proposta")
+    if proposta.get("estado") != "pendente":
+        raise ValueError(f"esta proposta já foi {'salva' if proposta.get('estado') == 'salva' else 'descartada'}")
+    if salvar:
+        plan = session.get(TrainingPlan, proposta["plano_id"])
+        if plan is None or plan.user_id != conta.user_id or plan.status != "ativo":
+            raise ValueError("o plano desta proposta não é mais o ativo; peça uma proposta nova no chat")
+        aplicar = proposta["aplicar"]
+        for alt in aplicar["alterar"]:
+            s = session.get(PlannedSession, alt["sessao_id"])
+            if s is None or s.plan_id != plan.id:
+                raise ValueError(f"a sessão {alt['sessao_id']} não está mais no plano; peça uma proposta nova")
+            update_session(
+                session, conta, alt["sessao_id"], _de_json_mudancas(alt["mudancas"]), alt["cancelar"], alt["reativar"]
+            )
+        for n in aplicar["adicionar"]:
+            add_session(session, conta, plan.id, _de_json_mudancas(n))
+    m.meta = {**(m.meta or {}), "proposta": {**proposta, "estado": "salva" if salvar else "descartada"}}
+    session.flush()
+    return proposal_public(m.meta["proposta"])
 
 
 # ---------- treinos enviados pelo app Android (ADR 0013) ----------
