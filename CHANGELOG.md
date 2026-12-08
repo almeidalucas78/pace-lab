@@ -4,6 +4,8 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 
 ## [Não lançado]
 
+## [0.10.0] - 2026-12-08 (fase 10)
+
 ### Adicionado
 - Visual novo do painel e do app Android (fase 10): paleta "Noite índigo" (escura e clara, seguindo o tema do sistema), fontes Krona One e Sora servidas pelo próprio painel, cartões, botões em pílula e etiquetas com bolinha. Inspirado no conceito Inlane, de Javier Vargas (crédito no README).
 - Palavra de estado no topo de cada tela ("Pronto", "Na faixa", "Corridas") com uma frase de resumo.

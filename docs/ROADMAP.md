@@ -51,7 +51,7 @@ O Pace Lab mora num servidor da Oracle Always Free, ligado 24 h: API e painel nu
 
 **Pendências:** build do Android no CI (#18, fase 11); Claude e MCP do PC ainda sobre o banco local (fase 11); `services.py` passou de 800 linhas e deve virar pacote `services/`.
 
-## Fase 10: painel redesenhado 🚧
+## Fase 10: painel redesenhado ✅
 Visual novo desenhado no Claude Design (paleta Noite índigo, fontes Krona One e Sora), inspirado no conceito Inlane, de Javier Vargas (Behance). Cada tela abre com uma palavra de estado; faixa da semana (km e carga contra a média das 4 semanas anteriores) e estado da forma calculados no servidor; proposta da IA no chat como cartão com **Salvar no plano**. Detalhes em [fases/fase-10.md](fases/fase-10.md).
 
 ## Fase 11: Pace Lab Desktop com IA ⬜
