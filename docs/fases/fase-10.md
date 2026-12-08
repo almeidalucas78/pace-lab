@@ -39,7 +39,7 @@ Cada etapa é uma issue da milestone "Fase 10" (número entre parênteses) e um 
 3. [x] **Indicadores no servidor** (#73): em `core/` (cálculo puro, mypy rigoroso): faixa da semana em km e em carga, e estado da forma (decisões 2 e 3). Expostos na API da visão geral e do plano e numa ferramenta da IA, com o prompt usando os mesmos nomes. Testes com dados sintéticos nos limites (0,80, 1,30, 1,50, menos de 4 semanas).
 4. [x] **Visão geral** (#74): estado do dia, cartões Forma do dia, Esta semana no plano e Carga dos últimos 7 dias, gráfico dos últimos 90 dias com abas (Forma, Fitness e fadiga, Carga), corrida por semana com a faixa, última corrida com zonas e a lista desta semana.
 5. [x] **Plano** (#75): cabeçalho com estado e faixa da semana, objetivo com a linha do tempo até a prova, números de aderência, lista da semana com riscado e tracejado, "Como o plano funciona", semanas do plano com a proporção de cada uma e planos anteriores.
-6. [ ] **Chat, visual** (#76): bolhas, etiquetas "consultou", campo de mensagem e aviso de saúde, no PC (lateral) e no celular (tela cheia).
+6. [x] **Chat, visual** (#76): bolhas, etiquetas "consultou", campo de mensagem e aviso de saúde, no PC (lateral) e no celular (tela cheia).
 7. [ ] **Chat, proposta** (#77): ferramenta `propor_mudancas`, rota para aplicar ou descartar, cartão com a faixa antes e depois (decisão 5). Testes: a proposta não grava nada até **Salvar**; outra conta não aplica.
 8. [ ] **Treinos e Treino** (#78): lista com abas por esporte; treino com mapa, gráficos ao longo do treino, parciais e zonas no estilo novo.
 9. [ ] **Conta, Entrar e Conectar app** (#79): telas derivadas do estilo.
