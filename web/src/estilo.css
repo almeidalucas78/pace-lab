@@ -261,8 +261,20 @@ td.num, th.num { text-align: right; }
 .dia-plano .meta-principal { font-weight: 600; font-size: 0.95rem; }
 button.dia-plano { font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
 button.dia-plano:hover { border-color: var(--destaque); }
-.coluna-hoje > .rotulo { color: var(--texto); font-weight: 600; }
-.coluna-hoje .dia-plano { box-shadow: 0 0 0 1.5px var(--destaque); }
+/* calendário do plano: dias da semana uma vez no topo, células da mesma altura em cada semana */
+.cal-cabecalho { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: var(--superficie); }
+.cal-cabecalho span { font-size: 0.75rem; font-weight: 600; color: var(--texto-2); text-transform: uppercase; letter-spacing: 0.04em; padding-left: 10px; }
+.dia-cal { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 150px; padding: 8px; border-radius: var(--raio-p); background: var(--superficie-2); }
+.dia-cal.vazio { background: transparent; border: 1px dashed var(--borda); }
+.dia-cal.passado .dia-cal-num { color: var(--texto-2); }
+.dia-cal.hoje { box-shadow: inset 0 0 0 1.5px var(--destaque); }
+.dia-cal-cab { display: flex; align-items: center; gap: 6px; min-height: 26px; }
+.dia-cal-semana { display: none; font-size: 0.8rem; color: var(--texto-2); }
+.dia-cal-num { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; font-weight: 600; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.dia-cal.hoje .dia-cal-num { background: var(--destaque); color: var(--sobre-destaque); }
+.dia-cal-mes { font-size: 0.75rem; font-weight: 600; color: var(--texto-2); text-transform: uppercase; }
+.dia-cal > .dia-plano { flex: 1; min-height: 0; padding: 8px; border-top: 0; border-right: 0; border-bottom: 0; }
+.dia-cal > .etiqueta { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .semana-atual { background: var(--destaque-suave); margin: -8px; padding: 8px; border-radius: var(--raio); }
 .semana-passada > summary { cursor: pointer; list-style: none; padding: 6px 0; }
 .semana-passada > summary::-webkit-details-marker { display: none; }
@@ -334,7 +346,6 @@ button.dia-plano:hover { border-color: var(--destaque); }
   .menu .rodape { margin-top: 0; flex-direction: row; }
   .conteudo { padding: 16px; }
   .grade-4, .grade-3, .grade-2 { grid-template-columns: 1fr; }
-  .semana-plano { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- celular e app instalado (fase 6, ADR 0012) ---------- */
@@ -362,8 +373,13 @@ button.dia-plano:hover { border-color: var(--destaque); }
   .app.com-chat .chat:not(.pagina) { display: none; }
   .chat.pagina { height: calc(100dvh - 84px - 60px - env(safe-area-inset-bottom)); border-radius: var(--raio); }
   .chat.pagina .chat-msgs { padding: 12px; }
-  .semana-plano { grid-template-columns: 1fr; }
-  .coluna-vazia { display: none; }
+  .semana-plano { grid-template-columns: 1fr; gap: 6px; }
+  .cal-cabecalho { display: none; }
+  .dia-cal { min-height: 0; flex-direction: row; align-items: stretch; gap: 10px; }
+  .dia-cal.vazio:not(.hoje) { display: none; }
+  .dia-cal-cab { flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; width: 40px; flex: none; }
+  .dia-cal-semana { display: block; }
+  .dia-cal > .etiqueta { align-self: center; }
   .mapa { height: 260px; }
   .aviso-conexao { flex-direction: column; align-items: stretch; }
   .aviso-versao { left: 12px; right: 12px; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
@@ -386,6 +402,9 @@ button.dia-plano:hover { border-color: var(--destaque); }
 .fila > * { min-width: 0; display: flex; flex-direction: column; }
 .fila > .largo { flex: 2 1 560px; }
 .fila > .estreito { flex: 1 1 320px; }
+.cartao-foco { box-shadow: inset 0 0 0 1.5px var(--destaque); }
+.cartao-foco .numero-grande { font-size: 3.2rem; line-height: 1.05; }
+.cartao-foco .titulo-treino { font-size: 1.6rem; }
 .fila > * > .cartao { flex: 1; }
 .cartao-col { display: flex; flex-direction: column; gap: 14px; }
 .cartao-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -465,6 +484,7 @@ button.dia-plano:hover { border-color: var(--destaque); }
 
 @media (max-width: 720px) {
   .fila > .largo, .fila > .estreito { flex-basis: 100%; }
+  .cartao-foco .numero-grande { font-size: 2.6rem; }
   .mini-valor { font-size: 1.15rem; }
   .semanas-faixa-x:not(.proporcoes) > span:nth-child(even) { visibility: hidden; }
 }

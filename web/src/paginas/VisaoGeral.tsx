@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import {
-  useAderenciaAtiva, useCargaAtual, useIndicadores, usePlanoAtivo, useSemanas, useSerieCarga, useTreino, useTreinos,
+  useAderenciaAtiva, useCargaAtual, useIndicadores, usePerfil, usePlanoAtivo, useSemanas, useSerieCarga,
+  useTreinos,
 } from '../api/consultas'
-import type { CargaAtual, EstadoForma, Indicadores, Plano, ResumoTreino, Semana } from '../api/tipos'
+import type { Aderencia, CargaAtual, EstadoForma, Indicadores, Plano, ResumoTreino, SessaoPlano, Semana } from '../api/tipos'
 import { BarraFaixa } from '../componentes/BarraFaixa'
-import { BarraZonas } from '../componentes/BarraZonas'
 import { CabecalhoEstado } from '../componentes/CabecalhoEstado'
 import { Estado } from '../componentes/Estado'
 import { EtiquetaFaixa } from '../componentes/Etiquetas'
@@ -14,9 +14,9 @@ import { GraficoSemanasFaixa, resumoFaixas } from '../componentes/GraficoSemanas
 import { IconeSeta } from '../componentes/Icones'
 import { ListaSemana, resumoDaSemana } from '../componentes/ListaSemana'
 import { MedidorForma } from '../componentes/MedidorForma'
-import { hojeLocal } from '../componentes/SemanasPlano'
+import { DetalheSessao, hojeLocal, metaPrincipal, passos, titulo } from '../componentes/SemanasPlano'
 import { useDescreverPagina, useFalarNoChat } from '../contexto'
-import { dataExtenso, duracao, hora, numero, variacao } from '../util/formato'
+import { dataExtenso, duracao, esporte, hora, numero, variacao } from '../util/formato'
 
 /** O que cada estado da forma sugere para hoje (os mesmos nomes do prompt da IA). */
 const FRASE_FORMA: Record<EstadoForma, string> = {
@@ -137,30 +137,111 @@ function CartaoCarga({ ind }: { ind: Indicadores }) {
   )
 }
 
-function UltimaCorrida({ t }: { t: ResumoTreino }) {
-  const detalhe = useTreino(t.id)
-  const zonas = detalhe.data?.zonas_fc_min
+/** "hoje", "amanhã" ou a data por extenso. */
+function quando(dia: string, hoje: string): string {
+  const dias = Math.round((Date.parse(dia) - Date.parse(hoje)) / 86_400_000)
+  return dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã' : dataExtenso(dia)
+}
+
+/** A próxima sessão do plano a fazer: de hoje em diante, sem descanso, cancelada ou já feita. */
+function proximaSessao(plano: Plano, aderencia: Aderencia | null | undefined, hoje: string): SessaoPlano | null {
+  const feitas = new Set(aderencia?.sessoes.filter((l) => l.status === 'feita' || l.status === 'feita_outro_dia')
+    .map((l) => l.sessao_id))
+  return [...(plano.sessoes ?? [])].sort((a, b) => a.dia.localeCompare(b.dia))
+    .find((s) => s.dia >= hoje && s.esporte !== 'rest' && s.status !== 'cancelada' && !feitas.has(s.id)) ?? null
+}
+
+function ProximoTreino({ plano, aderencia, hoje }: {
+  plano: Plano | null | undefined
+  aderencia: Aderencia | null | undefined
+  hoje: string
+}) {
+  const falar = useFalarNoChat()
+  const perfil = usePerfil()
+  const [aberta, setAberta] = useState(false)
+  const s = plano ? proximaSessao(plano, aderencia, hoje) : null
+  if (!s) {
+    return (
+      <section className="cartao cartao-col">
+        <span className="rotulo">Próximo treino</span>
+        <span className="titulo-treino">{plano ? 'Nada mais planejado' : 'Sem plano ativo'}</span>
+        <span className="fraco">
+          {plano ? 'O plano atual não tem mais sessões pela frente.' : 'Monte um plano conversando com o treinador.'}
+        </span>
+        <button type="button" className="botao" style={{ alignSelf: 'flex-start' }} onClick={falar}>
+          {plano ? 'Pedir as próximas semanas' : 'Pedir um plano'}
+        </button>
+      </section>
+    )
+  }
+  const meta = metaPrincipal(s)
+  const zonaBpm = s.zona_fc ? perfil.data?.zonas_fc?.[s.zona_fc] : undefined
+  const como = passos(s.descricao)
   return (
     <section className="cartao cartao-col">
       <div className="cartao-cab">
-        <span className="rotulo">Última corrida</span>
+        <span className="rotulo">Próximo treino</span>
+        <span className={`etiqueta ${s.dia === hoje ? 'e-destaque' : 'e-neutro'}`}>{quando(s.dia, hoje)}</span>
+      </div>
+      <span className="titulo-treino">{titulo(s)}</span>
+      {meta && <span className="numero-grande">{meta}</span>}
+      {(s.zona_fc || s.ritmo || s.esforco) && (
+        <div className="mini-numeros auto">
+          {s.zona_fc && <Mini rotulo="Zona de FC" valor={s.zona_fc.toUpperCase()} detalhe={zonaBpm} />}
+          {s.ritmo && <Mini rotulo="Ritmo" valor={s.ritmo} />}
+          {s.esforco && <Mini rotulo="Esforço" valor={`${s.esforco} de 10`} />}
+        </div>
+      )}
+      {como.length > 0 && <span>{como.join(' · ')}</span>}
+      {s.notas && (
+        <div className="pilha" style={{ gap: 2 }}>
+          <span className="rotulo">Para que serve</span>
+          <span className="fraco">{s.notas}</span>
+        </div>
+      )}
+      <div className="linha entre" style={{ marginTop: 'auto' }}>
+        <button type="button" className="link-seta limpo" onClick={() => setAberta(true)}>
+          Como fazer <IconeSeta />
+        </button>
+        <Link className="link-seta" to="/plano">Ver o plano <IconeSeta /></Link>
+      </div>
+      {aberta && (
+        <DetalheSessao s={s} linha={aderencia?.sessoes.find((l) => l.sessao_id === s.id)} fechar={() => setAberta(false)} />
+      )}
+    </section>
+  )
+}
+
+function UltimoTreino({ t, aderencia }: { t: ResumoTreino; aderencia: Aderencia | null | undefined }) {
+  // a sessão do plano que este treino cumpriu, se houver
+  const cumpriu = aderencia?.sessoes.find((l) => l.treino_id === t.id)
+  const sessao = cumpriu && aderencia?.plano.sessoes?.find((s) => s.id === cumpriu.sessao_id)
+  return (
+    <section className="cartao cartao-col cartao-foco">
+      <div className="cartao-cab">
+        <span className="rotulo">Último treino</span>
         <span className="rotulo">{dataExtenso(t.data)}, {hora(t.data)}</span>
       </div>
-      <span className="titulo-treino">{t.nome ?? 'Corrida'}</span>
-      <span className="numero-grande">{numero(t.distancia_km, 1)} <span className="unidade">km</span></span>
-      <div className="mini-numeros duas">
+      <span className="titulo-treino">{t.nome ?? esporte(t.esporte)}</span>
+      <span className="numero-grande">
+        {t.distancia_km ? <>{numero(t.distancia_km, 1)} <span className="unidade">km</span></> : duracao(t.tempo_movimento_min)}
+      </span>
+      {sessao && (
+        <span className="linha" style={{ gap: 6 }}>
+          <span className="fraco pequeno">Cumpriu: {titulo(sessao)}</span>
+          {cumpriu.no_alvo != null && (
+            <span className={`etiqueta ${cumpriu.no_alvo ? 'e-ok' : 'e-alerta'}`}>
+              {cumpriu.no_alvo ? 'no alvo' : 'fora do alvo'}
+            </span>
+          )}
+        </span>
+      )}
+      <div className="mini-numeros">
         <Mini rotulo="Tempo" valor={duracao(t.tempo_movimento_min)} />
         <Mini rotulo="Ritmo" valor={t.ritmo ?? '-'} />
         <Mini rotulo="FC média" valor={t.fc_media ? `${numero(t.fc_media)} bpm` : '-'} />
-        <Mini rotulo="Carga" valor={numero(t.carga)} />
       </div>
-      {zonas && Object.keys(zonas).length > 0 && (
-        <>
-          <span className="rotulo">Tempo em cada zona de FC</span>
-          <BarraZonas zonas={zonas} compacto />
-        </>
-      )}
-      <Link className="link-seta" to={`/treinos/${t.id}`}>Ver o treino <IconeSeta /></Link>
+      <Link className="link-seta" to={`/treinos/${t.id}`} style={{ marginTop: 'auto' }}>Ver o treino <IconeSeta /></Link>
     </section>
   )
 }
@@ -180,13 +261,13 @@ function SemanasCorrida({ semanas, atual }: { semanas: Semana[]; atual: Indicado
 }
 
 export function VisaoGeral() {
-  useDescreverPagina('o usuário está na visão geral do painel (forma do dia, faixa da semana, carga de 7 dias, '
-    + 'últimos 90 dias, corrida por semana, última corrida e a semana do plano)')
+  useDescreverPagina('o usuário está na visão geral do painel (próximo treino do plano, último treino, forma do dia, '
+    + 'faixa da semana, carga de 7 dias, últimos 90 dias, a semana do plano e corrida por semana)')
   const ind = useIndicadores()
   const carga = useCargaAtual()
   const serie = useSerieCarga(90)
   const semanas = useSemanas(12)
-  const ultimo = useTreinos('run', 1, 0)
+  const ultimo = useTreinos(null, 1, 0)
   const plano = usePlanoAtivo()
   const aderencia = useAderenciaAtiva()
   const [hojeNavegador] = useState(hojeLocal)
@@ -197,6 +278,18 @@ export function VisaoGeral() {
     <div className="pilha" style={{ gap: 20 }}>
       <Cabecalho ind={ind.data} carga={carga.data} />
 
+      <div className="fila">
+        <div className="largo">
+          <Estado consulta={ultimo} vazio="Nenhum treino ainda.">{([t]) => <UltimoTreino t={t} aderencia={aderencia.data} />}</Estado>
+        </div>
+        <div className="estreito">
+          {plano.data !== undefined
+            ? <ProximoTreino plano={plano.data} aderencia={aderencia.data} hoje={hoje} />
+            : <Estado consulta={plano}>{() => null}</Estado>}
+        </div>
+      </div>
+
+      <h2 className="rotulo-secao">Seus números</h2>
       <Estado consulta={ind}>
         {(d) => (
           <div className="fila">
@@ -214,19 +307,6 @@ export function VisaoGeral() {
           </section>
         </div>
         <div className="estreito">
-          <Estado consulta={ultimo} vazio="Nenhuma corrida ainda.">{([t]) => <UltimaCorrida t={t} />}</Estado>
-        </div>
-      </div>
-
-      <div className="fila">
-        <div className="largo">
-          <section className="cartao">
-            <Estado consulta={semanas}>
-              {(d) => <SemanasCorrida semanas={d} atual={semanaKm} />}
-            </Estado>
-          </section>
-        </div>
-        <div className="estreito">
           <section className="cartao cartao-col" style={{ gap: 8 }}>
             <div className="cartao-cab">
               <span className="rotulo">Esta semana</span>
@@ -239,6 +319,12 @@ export function VisaoGeral() {
           </section>
         </div>
       </div>
+
+      <section className="cartao">
+        <Estado consulta={semanas}>
+          {(d) => <SemanasCorrida semanas={d} atual={semanaKm} />}
+        </Estado>
+      </section>
 
       {carga.data?.fc_max_origem === 'estimada' && (
         <div className="fraco pequeno">

@@ -128,6 +128,11 @@ describe('páginas', { timeout: 30_000 }, () => {
     expect(txt).toContain('Aprendendo seu ritmo') // carga sem 4 semanas de histórico
     expect(txt).toContain('Fitness')
     expect(txt).toContain('Corrida matinal')
+    // o primeiro bloco: próximo treino do plano (qua é descanso, então sexta) e o último treino feito
+    // o destaque único da página é o último treino, que vem antes do próximo
+    expect(document.querySelector('.cartao-foco')!.textContent).toContain('Último treino')
+    expect(txt.indexOf('Último treino')).toBeLessThan(txt.indexOf('Próximo treinosex 23 outMusculação'))
+    expect(txt).toContain('Cumpriu: Rodagemfora do alvo')
     expect(txt).toContain('0 de 1 semanas sem passar da faixa')
     expect(document.querySelector('.semana-barra.fora_da_faixa')).not.toBeNull()
     expect(document.querySelector('.semana-barra.atual')).not.toBeNull()
@@ -263,7 +268,8 @@ describe('páginas', { timeout: 30_000 }, () => {
     expect(txt).toContain('Feito até agora10,0 km')
     expect(txt).toContain('Todas as 1 semanas dentro ou abaixo da faixa')
     expect(txt).toContain('0,94')
-    expect(txt).toContain('Feita em outro dia · fora do alvo') // lista da semana com a situação
+    expect(txt).toContain('Calendário do planoesta semana: 1 de 1 feitas') // o calendário inteiro já aberto
+    expect(txt).toContain('10,0 de 6,0 km') // números da semana no formato brasileiro
     expect(txt).toContain('Feita em outro dia')
     expect(txt).toContain('fora do alvo')
     expect(txt).toContain('extra: Perna')

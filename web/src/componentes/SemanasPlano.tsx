@@ -6,6 +6,7 @@ import { dataCurta, duracao, esporte, numero, TIPOS_SESSAO } from '../util/forma
 import { EtiquetaAlvo, EtiquetaStatus } from './Etiquetas'
 
 const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const DIAS_LONGOS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
 
 function isoDia(d: Date): string {
@@ -186,10 +187,14 @@ function Semana({ seg, hoje, porDia, porSessao, extrasPorDia, abrir }: {
         const extras = extrasPorDia.get(dia) ?? []
         const vazio = doDia.length === 0 && extras.length === 0
         return (
-          <div key={dia} className={`pilha coluna-dia${vazio ? ' coluna-vazia' : ''}${dia === hoje ? ' coluna-hoje' : ''}`}
-               style={{ gap: 6 }}>
-            <div className="rotulo">{DIAS[i]} {dataCurta(dia, false)}{dia === hoje && <strong> · hoje</strong>}</div>
-            {vazio && <div className="dia-plano vazio-dia" />}
+          <div key={dia} className={`dia-cal${vazio ? ' vazio' : ''}${dia === hoje ? ' hoje' : ''}${dia < hoje ? ' passado' : ''}`}>
+            <div className="dia-cal-cab">
+              <span className="dia-cal-semana">{DIAS[i]}</span>
+              <span className="dia-cal-num" aria-label={dia === hoje ? `hoje, ${dataCurta(dia, false)}` : dataCurta(dia, false)}>
+                {Number(dia.slice(8, 10))}
+              </span>
+              {dia.endsWith('-01') && <span className="dia-cal-mes">{MESES[Number(dia.slice(5, 7)) - 1]}</span>}
+            </div>
             {doDia.map((s) => <Sessao key={s.id} s={s} linha={porSessao.get(s.id)} abrir={() => abrir(s)} />)}
             {extras.map((e) => (
               <Link key={e.treino_id} to={`/treinos/${e.treino_id}`} className="etiqueta e-destaque"
@@ -225,6 +230,9 @@ export function SemanasPlano({ sessoes, aderencia, soSemanaDe }: {
 
   return (
     <div className="pilha">
+      <div className="semana-plano cal-cabecalho" aria-hidden="true">
+        {DIAS.map((d) => <span key={d}>{d}</span>)}
+      </div>
       {segundas.map((seg, n) => {
         const w = resumoSemana.get(seg)
         const passada = !soSemanaDe && seg < segundaHoje
@@ -237,7 +245,7 @@ export function SemanasPlano({ sessoes, aderencia, soSemanaDe }: {
             </strong>
             {w && w.planejadas > 0 && (
               <span className="fraco pequeno">
-                {w.feitas}/{w.planejadas} feitas · {w.km_feitos} de {w.km_planejados} km
+                {w.feitas}/{w.planejadas} feitas · {numero(w.km_feitos, 1)} de {numero(w.km_planejados, 1)} km
               </span>
             )}
           </>
