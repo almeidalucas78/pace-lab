@@ -18,16 +18,17 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from .. import services
 from ..config import ROOT, Settings, get_settings
-from ..conta import Conta, SemConta, da_conta, do_dono
+from ..conta import Conta, da_conta
 from ..db import session_scope
 from ..ia.chat import conversar
 from ..ia.provedores import ErroIA, ProvedorIndisponivel
 from ..notify import describe_new, notify
 from . import auth as rotas_auth
+from .protecao import CabecalhosSeguranca, LimiteCorpo
 
-app = FastAPI(
-    title="Treino API", version="0.5.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None
-)
+# Sem a documentação automática (/docs, /openapi.json): com o endereço público ela listaria todas as rotas para
+# qualquer um. As rotas e os modelos estão no código (este arquivo e api/auth.py).
+app = FastAPI(title="Pace Lab API", docs_url=None, openapi_url=None, redoc_url=None)
 api = APIRouter(prefix="/api")
 
 # App Android (Capacitor, ADR 0013): o painel roda em https://localhost dentro do app e chama a API pelo
@@ -47,14 +48,17 @@ async def _erro_interno(request: Request, call_next):
         return JSONResponse({"detail": "erro interno no servidor"}, status_code=500)
 
 
-# A ordem importa: o último registrado fica por fora. O CORS envolve o _erro_interno.
+# A ordem importa: o último registrado fica por fora. De dentro para fora: _erro_interno, limite de tamanho, CORS
+# (envolve os dois, para o app ler o 500 e o 413) e os cabeçalhos de segurança (em toda resposta).
 app.add_middleware(BaseHTTPMiddleware, dispatch=_erro_interno)
+app.add_middleware(LimiteCorpo)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[ORIGEM_APP],
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
+app.add_middleware(CabecalhosSeguranca)
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -64,7 +68,7 @@ def logado(
     settings: Settings = Depends(get_settings),
 ) -> Settings:
     """Só confere o login, para rotas sem dados de usuário (APK do app, configuração do painel)."""
-    rotas_auth.autenticar(request, creds, settings)
+    rotas_auth.autenticar(request, creds)
     return settings
 
 
@@ -73,16 +77,8 @@ def auth(
     creds: HTTPAuthorizationCredentials | None = Depends(bearer),
     settings: Settings = Depends(get_settings),
 ) -> Conta:
-    """Conta de quem chama: a do login (cabeçalho ou cookie) ou, com o API_TOKEN antigo, aceito até as etapas
-    7 e 8 (ADR 0017), a do dono. Toda rota de dados filtra por ela (ADR 0018)."""
-    u = rotas_auth.autenticar(request, creds, settings)
-    if u is not None:
-        return da_conta(u, settings)
-    try:
-        with session_scope() as s:
-            return do_dono(s, settings)
-    except SemConta as e:
-        raise HTTPException(503, str(e)) from e
+    """Conta de quem chama, a do login (cabeçalho ou cookie). Toda rota de dados filtra por ela (ADR 0018)."""
+    return da_conta(rotas_auth.autenticar(request, creds), settings)
 
 
 @api.get("/health")
@@ -386,9 +382,7 @@ def painel(caminho: str):
     if caminho.startswith("api/") or caminho == "api":
         raise HTTPException(404, "rota da API não encontrada")
     if not (PAINEL / "index.html").exists():
-        return JSONResponse(
-            {"aviso": "painel não compilado: rode `npm run build` na pasta web", "api": "/api/docs"}, status_code=404
-        )
+        return JSONResponse({"aviso": "painel não compilado: rode `npm run build` na pasta web"}, status_code=404)
     arquivo = (PAINEL / caminho).resolve()
     if caminho and arquivo.is_file() and PAINEL.resolve() in arquivo.parents:
         tipo = TIPOS_PAINEL.get(arquivo.suffix)

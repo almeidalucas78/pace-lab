@@ -111,7 +111,7 @@ def test_api_de_chat(db, monkeypatch):
     from treino.api.app import app
 
     with TestClient(app) as c:
-        h = {"Authorization": "Bearer teste"}
+        h = {"Authorization": "Bearer pla_teste-do-dono"}
         r = c.post("/api/chat", json={"mensagem": "oi"}, headers=h)
         assert r.status_code == 200 and r.json()["resposta"] == "resposta 1"
         assert c.get("/api/chat/conversas", headers=h).json()[0]["titulo"] == "oi"
@@ -138,7 +138,7 @@ def test_servidor_so_com_gemini_recusa_o_claude(db, monkeypatch):
     from treino.api.app import app
 
     with TestClient(app) as c:
-        h = {"Authorization": "Bearer teste"}
+        h = {"Authorization": "Bearer pla_teste-do-dono"}
         assert c.get("/api/chat/opcoes", headers=h).json() == {
             "liberado": True,
             "provedores": ["gemini"],

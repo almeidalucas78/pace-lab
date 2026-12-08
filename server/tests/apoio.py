@@ -29,3 +29,31 @@ def url_banco(tmp_path: Path, nome: str = "t.db") -> str:
         c.exec_driver_sql("CREATE SCHEMA public")
     eng.dispose()
     return POSTGRES
+
+
+# Sessão de login sintética do dono, para os testes chamarem a API sem passar pela tela de entrar.
+TOKEN_DONO = "pla_teste-do-dono"
+
+
+def entrar_dono(user_id: int) -> None:
+    """Grava uma sessão válida por um dia cujo token de acesso é TOKEN_DONO (banco da sessão padrão)."""
+    from datetime import UTC, datetime, timedelta
+
+    from treino.auth.contas import hash_token
+    from treino.db import session_scope
+    from treino.db.models import AuthSession
+
+    agora = datetime.now(UTC)
+    with session_scope() as s:
+        s.add(
+            AuthSession(
+                user_id=user_id,
+                family="familia-teste-dono",
+                access_hash=hash_token(TOKEN_DONO),
+                access_expires_utc=agora + timedelta(days=1),
+                refresh_hash=hash_token("plr_teste-do-dono"),
+                refresh_expires_utc=agora + timedelta(days=1),
+                device="testes",
+                created_utc=agora,
+            )
+        )

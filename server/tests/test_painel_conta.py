@@ -15,7 +15,7 @@ from treino.ingest.files import ArquivoGrande, gunzip
 
 from test_basico import make_csv, make_gpx
 
-A = {"Authorization": "Bearer teste"}  # API_TOKEN antigo = conta do dono
+A = {"Authorization": "Bearer pla_teste-do-dono"}  # sessão de login do dono (apoio.entrar_dono)
 URL = "https://testserver"
 SENHA = "corrida-no-parque-42"  # sintética
 

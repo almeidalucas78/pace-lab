@@ -142,10 +142,14 @@ def test_limite_de_tentativas_erradas(cli):
     assert cli.post("/api/auth/entrar", json={"email": "bia@exemplo.com", "senha": SENHA}).status_code == 200
 
 
-def test_token_antigo_continua_valendo_na_transicao(cli):
-    assert cli.get("/api/perfil", headers={"Authorization": "Bearer teste"}).status_code == 200
-    assert cli.get("/api/auth/eu", headers={"Authorization": "Bearer teste"}).status_code == 401
-    assert cli.get("/api/perfil", headers={"Authorization": "Bearer chute"}).status_code == 401
+def test_so_tokens_de_sessao_abrem_a_api(cli, monkeypatch):
+    """O API_TOKEN fixo do .env saiu antes do endereço público: mesmo se ainda estiver no .env, não abre nada."""
+    monkeypatch.setenv("API_TOKEN", "token-fixo-antigo")
+    get_settings.cache_clear()
+    assert cli.get("/api/perfil", headers={"Authorization": "Bearer pla_teste-do-dono"}).status_code == 200
+    assert cli.get("/api/auth/eu", headers={"Authorization": "Bearer pla_teste-do-dono"}).status_code == 200
+    for chute in ("token-fixo-antigo", "chute", "pla_chute"):
+        assert cli.get("/api/perfil", headers={"Authorization": f"Bearer {chute}"}).status_code == 401
 
 
 def _google(cli, monkeypatch, dados):

@@ -16,6 +16,9 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 - Backup do servidor (fase 9, etapa 6): cópia diária do banco às 03:15, criptografada (age, chave só no PC do dono) e guardada no armazenamento da Oracle, com 7 diários e 4 semanais. O servidor só consegue criar backups, nunca apagar nem trocar. Restauração testada; passo a passo em `docs/runbooks/restaurar-backup.md` (ADR 0019).
 - Postgres (fase 9, etapa 4): driver `psycopg`; os testes rodam também em Postgres 18, no CI (job novo) e no PC pelo Docker (`infra/teste/docker-compose.yml`).
 
+### Segurança
+- Reforço antes do endereço público (fase 9, #5): o `API_TOKEN` fixo do `.env` deixou de valer (só o login abre a API); cabeçalhos de segurança em todas as respostas (CSP, HSTS, `X-Frame-Options` e outros); a documentação automática da API (`/api/docs`) saiu do ar; envios grandes demais são recusados (1 MB no geral, 32 MB nos treinos do app, 1 GB no export do Strava); logins, falhas, bloqueios e mudanças de conta ficam no registro do servidor com o IP; comando `treino derrubar-sessoes` para tirar o acesso de todos os aparelhos de uma conta; o chat não mostra imagens nas respostas da IA e o prompt trata textos dos dados como dados, não ordens.
+
 ### Mudado
 - App Android com o ícone do painel (quadrado azul com o gráfico) no lugar do ícone padrão do Capacitor.
 - Mensagem de conexão: "Sem conexão com o Pace Lab" no lugar de "PC fora do ar", com dicas que valem para o servidor. O endereço antigo do painel no PC deixou de ser publicado na tailnet (o PC fica só para desenvolvimento).

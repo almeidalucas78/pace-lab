@@ -37,7 +37,7 @@ O painel web (`web/`, ADR 0011) é um app React separado que fala só com a API,
 | `web/src/componentes/` | gráficos (Recharts), mapa (Leaflet + OpenStreetMap), semanas do plano, chat lateral |
 | `web/src/contexto.tsx` | o que está aberto na tela; o chat manda como `contexto` para a IA |
 
-Em uso normal, `treino servico` serve o build (`web/dist`) na raiz e a API em `/api` (documentação em `/api/docs`), no mesmo processo. No desenvolvimento, `npm run dev` (porta 5173) repassa `/api` para o backend.
+Em uso normal, `treino servico` serve o build (`web/dist`) na raiz e a API em `/api`, no mesmo processo. No desenvolvimento, `npm run dev` (porta 5173) repassa `/api` para o backend.
 
 **Celular (ADR 0012):** o `tailscale serve --bg 8000` repassa `https://<pc>.<rede>.ts.net` para o 127.0.0.1:8000, só dentro do tailnet. O painel é um app instalável (PWA, `vite-plugin-pwa`): o service worker guarda só as telas (nunca `/api` nem o mapa); os dados ficam no IndexedDB pelo cache persistente do TanStack Query (`web/src/api/persistencia.ts`, 30 dias, `VERSAO_DADOS` descarta o cache quando o formato das respostas muda). `web/src/api/cliente.ts` marca "PC fora do ar" quando a busca falha ou o Tailscale responde 502 sem o JSON do backend. As páginas carregam sob demanda (`React.lazy`): o arquivo inicial tem cerca de 300 kB.
 

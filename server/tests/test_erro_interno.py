@@ -12,7 +12,7 @@ def test_excecao_vira_500_com_cors_para_o_app(db, monkeypatch):
 
     monkeypatch.setattr(services, "weekly_summary", quebra)
     with TestClient(app, raise_server_exceptions=False) as c:
-        r = c.get("/api/weeks", headers={"Authorization": "Bearer teste", "Origin": ORIGEM_APP})
+        r = c.get("/api/weeks", headers={"Authorization": "Bearer pla_teste-do-dono", "Origin": ORIGEM_APP})
     assert r.status_code == 500
     assert r.json() == {"detail": "erro interno no servidor"}  # nada de "division by zero" para fora
     assert r.headers["access-control-allow-origin"] == ORIGEM_APP  # sem isso o app via "fora do ar"

@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from treino.api import app as app_mod
 from treino.api.app import app
 
-H = {"Authorization": "Bearer teste"}
+H = {"Authorization": "Bearer pla_teste-do-dono"}
 
 
 def test_rotas_da_api_ficam_em_api(db):
@@ -14,7 +14,7 @@ def test_rotas_da_api_ficam_em_api(db):
         assert len(c.get("/api/activities?limit=5", headers=H).json()) == 3
         assert c.get("/api/perfil").status_code == 401
         assert c.get("/api/nao-existe", headers=H).status_code == 404
-        assert c.get("/api/openapi.json").status_code == 200
+        assert c.get("/api/openapi.json").status_code == 404  # documentação automática desligada (#5)
 
 
 def test_painel_servido_na_raiz(tmp_path, monkeypatch):

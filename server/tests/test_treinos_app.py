@@ -12,7 +12,7 @@ from treino.db import session_scope
 from treino.db.models import Activity, SyncState
 from treino.ingest.treinos_app import converter, esporte, juntar_pontos
 
-H = {"Authorization": "Bearer teste"}
+H = {"Authorization": "Bearer pla_teste-do-dono"}
 INICIO = datetime(2026, 11, 3, 21, 18, 0, tzinfo=UTC)  # 18:18 em Brasília
 
 

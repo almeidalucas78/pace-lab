@@ -108,7 +108,7 @@ def test_api_e_cli_de_planos(db):
     from treino.api.app import app
     from treino.cli import app as cli
 
-    h = {"Authorization": "Bearer teste"}
+    h = {"Authorization": "Bearer pla_teste-do-dono"}
     with TestClient(app) as c:
         assert c.get("/api/planos/ativo", headers=h).status_code == 404
         with session_scope() as s:

@@ -62,6 +62,36 @@ def criar_usuario(
         raise typer.Exit(1) from e
 
 
+@app.command("derrubar-sessoes")
+def derrubar_sessoes(
+    email: str = typer.Argument(..., help="e-mail da conta"),
+    nova_senha: bool = typer.Option(False, "--nova-senha", help="também define uma senha nova (pede no terminal)"),
+):
+    """Tira o acesso de todos os aparelhos da conta (runbook docs/runbooks/derrubar-sessoes.md). Para quando a
+    pessoa não consegue entrar no painel para usar "Sair de todos os aparelhos" (ex.: alguém trocou a senha)."""
+    from sqlalchemy import select
+
+    from .auth import senhas
+    from .auth.contas import log, normaliza_email, revogar_todas
+    from .db.models import User
+
+    senha = typer.prompt("Senha nova", hide_input=True, confirmation_prompt="Repita a senha") if nova_senha else None
+    if senha is not None and (motivo := senhas.problema(senha)):
+        typer.secho(motivo, fg=typer.colors.RED, err=True)
+        raise typer.Exit(1)
+    init_db()
+    with session_scope() as s:
+        u = s.scalar(select(User).where(User.email == normaliza_email(email)))
+        if u is None:
+            typer.secho(f"nenhuma conta com o e-mail {email}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(1)
+        revogar_todas(s, u.id, "comando")
+        if senha is not None:
+            u.password_hash = senhas.gerar_hash(senha)
+        log.warning("conta: sessões derrubadas pelo comando usuario=%s senha_nova=%s", u.id, senha is not None)
+        typer.echo(f"Sessões da conta {u.id} derrubadas" + (" e senha trocada" if senha is not None else ""))
+
+
 @app.command("ajustar-conta")
 def ajustar_conta(
     fc_max: int = typer.Option(None, help="FC máxima medida, em bpm (0 = voltar a estimar pelos treinos)"),

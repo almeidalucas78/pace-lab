@@ -24,7 +24,9 @@ from treino.db.models import (
 )
 from treino.ia.ferramentas import executar
 
-A = {"Authorization": "Bearer teste"}  # API_TOKEN antigo = conta do dono (A), que tem os treinos sintéticos
+A = {
+    "Authorization": "Bearer pla_teste-do-dono"
+}  # sessão de login do dono (A, apoio.entrar_dono), que tem os treinos sintéticos
 URL = "https://testserver"
 SENHA = "corrida-no-parque-42"  # sintética
 
