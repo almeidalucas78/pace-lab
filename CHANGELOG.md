@@ -4,6 +4,22 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 
 ## [Não lançado]
 
+### Adicionado
+- Visual novo do painel e do app Android (fase 10): paleta "Noite índigo" (escura e clara, seguindo o tema do sistema), fontes Krona One e Sora servidas pelo próprio painel, cartões, botões em pílula e etiquetas com bolinha. Inspirado no conceito Inlane, de Javier Vargas (crédito no README).
+- Palavra de estado no topo de cada tela ("Pronto", "Na faixa", "Corridas") com uma frase de resumo.
+- Faixa da semana: os km de corrida da semana sobre a média das 4 semanas anteriores (Na faixa de 0,80 a 1,30, No limite até 1,50, Fora da faixa acima; Abaixo e Aprendendo seu ritmo). Aparece na Visão geral, no Plano (com a proporção de cada semana) e para a IA (ferramenta `faixa_da_semana`). O mesmo vale para a carga dos últimos 7 dias.
+- Forma do dia com cinco estados: Sobrecarga, Treinando forte, Equilibrado, Descansado e Destreinando.
+- Visão geral nova: forma do dia, esta semana no plano, carga dos últimos 7 dias, gráfico de 90 dias com abas, corrida por semana com a faixa, última corrida com zonas e a lista desta semana.
+- Plano novo: estado e faixa da semana, linha do tempo até a prova, aderência e a semana com sessões feitas, perdidas e por fazer.
+- Proposta no chat: quando a IA sugere mudar o plano, o painel mostra um cartão com cada mudança e a faixa da semana antes e depois. Nada é gravado até **Salvar no plano**; **Agora não** descarta. No `treino chat` e no MCP a confirmação continua por texto.
+- Treino: "Perguntar sobre este treino" abre o chat já no assunto; parciais com barra de ritmo e o km mais rápido em destaque.
+
+### Mudado
+- Navegação: barra lateral no PC e barra inferior no celular (Visão geral, Treinos, Plano, Chat), com toques de 44 px.
+- Lista de treinos com data em destaque, resumo das últimas 4 semanas e, no PC, colunas de tempo, FC e carga.
+- Conta, Entrar e Conectar app no estilo novo.
+- Contraste conferido no nível AA da WCAG nos dois temas; a etiqueta da zona Z2 passou a ter texto escuro.
+
 ## [0.9.1] - 2026-12-08
 
 ### Corrigido

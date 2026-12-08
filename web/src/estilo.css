@@ -54,7 +54,7 @@
   /* zonas de FC: rampa do escuro ao claro, segura para daltonismo, sempre com rótulo */
   --z0: #3a3f5c; --z0-texto: #ffffff;
   --z1: #2c5ba8; --z1-texto: #ffffff;
-  --z2: #1f8aa8; --z2-texto: #ffffff;
+  --z2: #1f8aa8; --z2-texto: #04161c;
   --z3: #3fb58c; --z3-texto: #08221a;
   --z4: #b9d650; --z4-texto: #1a2104;
   --z5: #ffe45c; --z5-texto: #2a2100;
