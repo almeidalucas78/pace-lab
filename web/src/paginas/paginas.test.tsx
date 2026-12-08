@@ -45,7 +45,19 @@ let opcoesChat: unknown = OPCOES_PC // /api/chat/opcoes: no servidor só o Gemin
 const ROTAS: [RegExp, unknown][] = [
   [/\/api\/carga\/atual/, { hoje: dia('2026-10-28'), ha_7_dias: dia('2026-10-21'), ha_28_dias: null, carga_7_dias: 0, fc_max_usada: 214, fc_max_origem: 'estimada' }],
   [/\/api\/load/, [dia('2026-10-27'), dia('2026-10-28')]],
-  [/\/api\/weeks/, [{ semana: '2026-10-19', treinos: 1, km: 10, tempo_min: 50, ritmo_medio: '4:58/km', maior_treino_km: 10, carga: 112 }]],
+  [/\/api\/weeks/, [
+    { semana: '2026-10-12', treinos: 3, km: 24, tempo_min: 130, ritmo_medio: '5:25/km', maior_treino_km: 11, carga: 260,
+      media_4_semanas_km: 15, proporcao: 1.6, faixa: 'fora_da_faixa' },
+    { semana: '2026-10-19', treinos: 1, km: 10, tempo_min: 50, ritmo_medio: '4:58/km', maior_treino_km: 10, carga: 112,
+      media_4_semanas_km: 17, proporcao: 0.59, faixa: 'em_andamento' }]],
+  [/\/api\/indicadores/, {
+    dia: '2026-10-20',
+    forma: { dia: '2026-10-20', valor: -12.3, fitness: 23.7, fadiga: 36, estado: 'treinando_forte', rotulo: 'Treinando forte', tom: 'bom' },
+    semana_km: { semana: '2026-10-19', planejado_restante: 6, estado: 'na_faixa', rotulo: 'Na faixa', tom: 'bom',
+      media_4_semanas: 17, minimo: 13.6, maximo: 22.1, feito: 10, previsto: 16, proporcao: 0.94, proporcao_feito: 0.59 },
+    carga_7_dias: { estado: 'aprendendo', rotulo: 'Aprendendo seu ritmo', tom: 'abaixo', media_4_semanas: null, minimo: null,
+      maximo: null, feito: 112, previsto: 112, proporcao: null, proporcao_feito: null },
+    como_ler: 'Faixa = 0,80 a 1,30 vezes a média.' }],
   [/\/api\/activities\/4\/samples/, amostras],
   [/\/api\/activities\/4$/, { ...treino, descricao: null, percepcao_esforco: null, zonas_fc_min: { z0: 1, z2: 30, z3: 10 },
     parciais: [{ km: 1, distancia_m: 1000, ritmo: '5:27/km', fc_media: 135, elevacao_m: 2 }], observacoes_dados: {},
@@ -108,8 +120,17 @@ async function renderizar(caminho: string): Promise<string> {
 describe('páginas', { timeout: 30_000 }, () => {
   it('visão geral', async () => {
     const txt = await renderizar('/')
+    expect(document.querySelector('h1')!.textContent).toBe('Treinando forte')
+    expect(document.querySelector('h1')!.className).toContain('tinta-bom')
+    expect(txt).toContain('Na faixa · 0,94')
+    expect(txt).toContain('14 a 22') // faixa da semana em km
+    expect(txt).toContain('Aprendendo seu ritmo') // carga sem 4 semanas de histórico
     expect(txt).toContain('Fitness')
     expect(txt).toContain('Corrida matinal')
+    expect(txt).toContain('0 de 1 semanas sem passar da faixa')
+    expect(document.querySelector('.semana-barra.fora_da_faixa')).not.toBeNull()
+    expect(document.querySelector('.semana-barra.atual')).not.toBeNull()
+    expect(document.querySelectorAll('.item-semana')).toHaveLength(3) // as três sessões da semana
     expect(txt).toContain('estimada')
   })
 

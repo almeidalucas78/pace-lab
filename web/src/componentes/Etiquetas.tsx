@@ -1,5 +1,5 @@
-import type { ResumoTreino, StatusSessao } from '../api/tipos'
-import { STATUS_SESSAO } from '../util/formato'
+import type { Faixa, ResumoTreino, StatusSessao, Tom } from '../api/tipos'
+import { numero, STATUS_SESSAO } from '../util/formato'
 
 const CLASSE_STATUS: Record<StatusSessao, string> = {
   feita: 'e-ok', feita_outro_dia: 'e-ok', perdida: 'e-erro', futura: 'e-neutro',
@@ -27,4 +27,15 @@ const QUALIDADE: Record<ResumoTreino['qualidade_fc'], [string, string]> = {
 export function EtiquetaQualidadeFc({ qualidade }: { qualidade: ResumoTreino['qualidade_fc'] }) {
   const [texto, classe] = QUALIDADE[qualidade]
   return <span className={`etiqueta ${classe}`} title="qualidade da frequência cardíaca">{texto}</span>
+}
+
+export const CLASSE_TOM: Record<Tom, string> = { bom: 'e-ok', atencao: 'e-alerta', ruim: 'e-erro', abaixo: 'e-abaixo' }
+
+/** "Na faixa · 1,18": estado da faixa com a proporção sobre a média das 4 semanas anteriores. */
+export function EtiquetaFaixa({ faixa }: { faixa: Pick<Faixa, 'rotulo' | 'tom' | 'proporcao'> }) {
+  return (
+    <span className={`etiqueta ${CLASSE_TOM[faixa.tom]}`}>
+      {faixa.rotulo}{faixa.proporcao != null && ` · ${numero(faixa.proporcao, 2)}`}
+    </span>
+  )
 }

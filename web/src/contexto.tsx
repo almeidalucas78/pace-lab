@@ -24,3 +24,7 @@ export function useDescreverPagina(descricao: string | null) {
     return () => definir(null)
   }, [descricao, definir])
 }
+
+/** Abre o chat lateral (PC). O App fornece; no celular a página navega para /chat. */
+export const AbrirChat = createContext<() => void>(() => {})
+export const useAbrirChat = () => useContext(AbrirChat)

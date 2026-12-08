@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useReducer, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router'
 import { usePerfil, useSituacaoSync } from './api/consultas'
 import { entrou, lerSessao } from './api/cliente'
@@ -13,6 +13,7 @@ import { VersaoNova } from './componentes/VersaoNova'
 import { ConectarApp, desafioPendente } from './paginas/ConectarApp'
 import { Entrar } from './paginas/Entrar'
 import { EntrarApp } from './paginas/EntrarApp'
+import { AbrirChat } from './contexto'
 import { ehApp } from './plataforma'
 import { haQuanto } from './util/formato'
 
@@ -73,6 +74,7 @@ export function App() {
   const logado = useEntrou()
   const [chatAberto, setChatAberto] = useState(false)
   const [, refazer] = useReducer((n: number) => n + 1, 0)
+  const abrirChat = useCallback(() => setChatAberto(true), [])
   // navegador do celular aberto pelo app para entrar: depois do login, devolve ao app (ConectarApp)
   const desafio = ehApp() ? null : desafioPendente()
   if (!logado) return ehApp() ? <EntrarApp /> : <Entrar paraApp={desafio !== null} />
@@ -80,6 +82,7 @@ export function App() {
   const usuario = lerSessao()
 
   return (
+    <AbrirChat.Provider value={abrirChat}>
     <div className={`app ${chatAberto ? 'com-chat' : ''}`}>
       <nav className="menu" aria-label="Navegação principal">
         <div className="marca"><Logo /> Pace Lab</div>
@@ -135,5 +138,6 @@ export function App() {
       </nav>
       {ehApp() ? <AtualizacaoApp /> : <VersaoNova /> /* no app os arquivos vêm no APK; atualização baixa um APK novo do servidor */}
     </div>
+    </AbrirChat.Provider>
   )
 }

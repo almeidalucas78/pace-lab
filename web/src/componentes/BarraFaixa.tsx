@@ -1,5 +1,15 @@
 import { numero } from '../util/formato'
 
+/** Escala com passos redondos (1, 2 ou 5 vezes uma potência de 10) que cobre `maior`: [0, 10, 20, 30, 40]. */
+export function escalaRedonda(maior: number, passos = 4): number[] {
+  if (!(maior > 0)) return [0, 1]
+  const bruto = maior / passos
+  const pot = 10 ** Math.floor(Math.log10(bruto))
+  const passo = [1, 2, 5, 10].map((m) => m * pot).find((p) => p >= bruto) ?? 10 * pot
+  const n = Math.ceil(maior / passo)
+  return Array.from({ length: n + 1 }, (_, i) => i * passo)
+}
+
 /**
  * Barra da semana com a faixa ideal (visual da fase 10, como a "pista" da referência): o que já foi feito em
  * cor sólida, o que falta do plano hachurado, duas linhas marcando a faixa e um triângulo onde a semana
@@ -20,10 +30,10 @@ export function BarraFaixa({ feito, previsto, faixa, maximo, marcas, unidade = '
   rotulo: string
 }) {
   const fim = previsto ?? feito
-  const topo = maximo ?? (Math.max(fim, faixa?.[1] ?? 0, feito) * 1.15 || 1)
+  const escala = marcas ?? escalaRedonda(maximo ?? Math.max(fim, faixa?.[1] ?? 0, feito) * 1.1)
+  const topo = maximo ?? escala[escala.length - 1]
   const pct = (v: number) => `${Math.min(100, Math.max(0, (100 * v) / topo))}%`
   const passou = faixa != null && fim > faixa[1]
-  const escala = marcas ?? [0, topo / 4, topo / 2, (3 * topo) / 4, topo].map((v) => Math.round(v))
   return (
     <div className="barra-faixa" role="img" aria-label={rotulo}>
       <div className="barra-faixa-area">

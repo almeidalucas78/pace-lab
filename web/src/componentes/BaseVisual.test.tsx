@@ -2,8 +2,9 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BarraFaixa } from './BarraFaixa'
+import { BarraFaixa, escalaRedonda } from './BarraFaixa'
 import { CabecalhoEstado } from './CabecalhoEstado'
+import { MedidorForma } from './MedidorForma'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -51,5 +52,28 @@ describe('BarraFaixa', () => {
     mostra(<BarraFaixa feito={12} rotulo="12 km" />)
     expect(el.querySelectorAll('.barra-faixa-linha')).toHaveLength(0)
     expect(el.querySelector('.barra-faixa-plano')).toBeNull()
+  })
+})
+
+describe('escalaRedonda', () => {
+  it('usa passos de 1, 2 ou 5 vezes uma potência de 10', () => {
+    expect(escalaRedonda(37)).toEqual([0, 10, 20, 30, 40])
+    expect(escalaRedonda(1016)).toEqual([0, 500, 1000, 1500])
+    expect(escalaRedonda(0)).toEqual([0, 1])
+  })
+})
+
+describe('MedidorForma', () => {
+  it('põe o ponto na posição da forma e mostra só o nome do estado de hoje', () => {
+    mostra(<MedidorForma forma={-10} estado="equilibrado" />)
+    // escala de -45 a +35: -10 fica a 35/80 do começo
+    expect((el.querySelector('.medidor-ponto') as HTMLElement).style.left).toBe('43.75%')
+    expect(el.querySelector('.medidor-nomes')!.textContent).toBe('Equilibrado')
+    expect(el.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe('Forma -10,0: Equilibrado')
+  })
+
+  it('forma fora da escala fica presa na ponta', () => {
+    mostra(<MedidorForma forma={-80} estado="sobrecarga" />)
+    expect((el.querySelector('.medidor-ponto') as HTMLElement).style.left).toBe('0%')
   })
 })

@@ -70,6 +70,47 @@ export interface Semana {
   ritmo_medio: string | null
   maior_treino_km: number
   carga: number
+  media_4_semanas_km: number | null
+  proporcao: number | null
+  faixa: EstadoFaixa
+}
+
+/** Tom da cor de um estado no painel (classes tinta-* e etiquetas). */
+export type Tom = 'bom' | 'atencao' | 'ruim' | 'abaixo'
+
+export type EstadoFaixa = 'na_faixa' | 'no_limite' | 'fora_da_faixa' | 'abaixo' | 'em_andamento' | 'aprendendo'
+
+/** Faixa de um período (core/faixa.py): comparado com a média das 4 semanas anteriores. */
+export interface Faixa {
+  estado: EstadoFaixa
+  rotulo: string
+  tom: Tom
+  media_4_semanas: number | null
+  minimo: number | null
+  maximo: number | null
+  feito: number
+  previsto: number
+  proporcao: number | null
+  proporcao_feito: number | null
+}
+
+export type EstadoForma = 'sobrecarga' | 'treinando_forte' | 'equilibrado' | 'descansado' | 'destreinando'
+
+/** GET /api/indicadores (`services.indicadores`). */
+export interface Indicadores {
+  dia: string
+  forma: {
+    dia: string
+    valor: number
+    fitness: number
+    fadiga: number
+    estado: EstadoForma
+    rotulo: string
+    tom: Tom
+  } | null
+  semana_km: Faixa & { semana: string; planejado_restante: number }
+  carga_7_dias: Faixa
+  como_ler: string
 }
 
 export interface DiaCarga {
