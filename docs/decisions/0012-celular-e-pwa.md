@@ -17,3 +17,6 @@ A fase 6 leva o painel ao celular, com o PC ligado (ADR 0009). Instalar como app
 ## Consequências
 - O celular passa a ter dados de saúde e traçados de GPS guardados, protegidos pelo bloqueio de tela.
 - Respostas da API guardadas no celular precisam ser compatíveis entre versões: ao mudar o formato de uma resposta, subir a versão do cache (`buster`) para descartar o antigo.
+
+## Nota de 07/12/2026 (fase 9)
+O celular não depende mais do PC nem do Tailscale: o painel abre pelo endereço público do servidor (Tailscale Funnel). O aviso de falta de conexão passou de "PC fora do ar" para "Sem conexão com o Pace Lab". O QR code de **Conectar celular** leva o endereço do servidor (`PAINEL_URL_CELULAR` no `.env` dele).

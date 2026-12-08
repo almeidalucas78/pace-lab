@@ -18,3 +18,6 @@ A fase 5 cria o painel desktop (ADR 0004: React + TypeScript + Vite) que fala s�
 - O traçado do GPS não sai do PC, mas o navegador baixa do OpenStreetMap as imagens da região exibida (o servidor deles vê qual área foi aberta). Usuário de acordo.
 - As respostas da API são dicts sem esquema no OpenAPI; os tipos TypeScript são escritos à mão em `web/src/api/tipos.ts` e precisam acompanhar mudanças em `services.py`.
 - Sem build (`web/dist`), `treino servico` serve só a API e avisa.
+
+## Nota de 07/12/2026 (fase 9)
+O painel é servido pela API no contêiner do servidor. Login por contas (ADR 0017) com cookie seguro; o `API_TOKEN` foi removido do código antes do endereço público (#5). O chat no servidor usa só o Gemini e fica liberado para o dono; o Claude roda no PC. Toda resposta leva CSP e outros cabeçalhos de segurança, e o chat não mostra imagens das respostas da IA (`docs/seguranca.md`).
