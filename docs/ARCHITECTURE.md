@@ -52,7 +52,7 @@ Visão de como o sistema é montado hoje e como ele cresce. As decisões por tr�
 
 | Pacote | Papel | Pode depender de |
 |---|---|---|
-| `core/` | Parciais, limpeza de FC, zonas, TRIMP, fitness/fadiga/forma, aderência ao plano | nada do projeto além de `ingest.files.Point` |
+| `core/` | Parciais, limpeza de FC, zonas, TRIMP, fitness/fadiga/forma, aderência ao plano, faixa da semana e estado da forma (`faixa.py`) | nada do projeto além de `ingest.files.Point` |
 | `ingest/` | Ler fontes e gravar treinos: export do Strava, treinos enviados pelo app Android | `core`, `db` |
 | `db/` | Modelos, sessão, `init_db()` com Alembic | `config` |
 | `services.py` | Única camada de regras e consultas | `core`, `db`, `ingest` |
@@ -66,7 +66,7 @@ O painel web (`web/`, ADR 0011) é um app React separado que fala só com a API,
 |---|---|
 | `web/src/api/` | `cliente.ts` (prefixo `/api`; no navegador, login em cookie HttpOnly com uma renovação automática quando o acesso vence e volta para a tela de entrar se ela falhar; no app, token de acesso no cabeçalho e renovação pelo token guardado no cofre do Android), `cofre.ts` (plugin `Cofre`: tokens cifrados com chave do Android Keystore), `loginApp.ts` (login do app pelo navegador do celular, volta por `pacelab://entrou` com código de uso único e PKCE), `sessao.ts` (entrar e sair; apaga os dados guardados quando outra conta entra), `tipos.ts` (tipos das respostas, escritos à mão), `consultas.ts` (TanStack Query) |
 | `web/src/paginas/` | Visão geral, Treinos, Treino, Plano, Conta, Conectar celular, Entrar (navegador), EntrarApp (app Android), ConectarApp (navegador devolvendo o login ao app) |
-| `web/src/componentes/` | gráficos (Recharts), mapa (Leaflet + OpenStreetMap), semanas do plano, chat lateral |
+| `web/src/componentes/` | cabeçalho de estado (`CabecalhoEstado`), faixa da semana (`BarraFaixa`, `GraficoSemanasFaixa`), medidor da forma, gráficos (Recharts), mapa (Leaflet + OpenStreetMap), semanas do plano, chat lateral com o cartão de proposta, `TelaEntrada` (telas de fora da conta) |
 | `web/src/contexto.tsx` | o que está aberto na tela; o chat manda como `contexto` para a IA |
 
 A API serve o build (`web/dist`) na raiz e as rotas em `/api`, no mesmo processo (no servidor, dentro do contêiner; no PC, pelo `treino servico`). No desenvolvimento, `npm run dev` (porta 5173) repassa `/api` para o backend.

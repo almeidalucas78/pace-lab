@@ -10,10 +10,13 @@ Desde a fase 9 ele mora num servidor da Oracle, ligado 24 h, com Postgres, login
 
 Abra o endereço do servidor (`https://<servidor>.<rede>.ts.net`) em qualquer navegador e entre com a sua conta. No celular, instale como app pelo Chrome ou use o app Android, que também envia os treinos do Samsung Health: [docs/celular.md](docs/celular.md). Servidor (criar, acessar, backup, deploy, publicar o app): [docs/servidor.md](docs/servidor.md).
 
-- **Visão geral:** fitness, fadiga e forma; gráfico de 90 dias; volume semanal; última corrida; semana do plano.
-- **Treinos:** lista por esporte e, em cada treino, mapa, gráficos de FC, ritmo e altitude, parciais, zonas e sensações.
-- **Plano:** objetivo e como o plano funciona; semanas com a situação de cada sessão (feita, perdida, no alvo); tocando numa sessão, para que serve, como fazer e as metas com a zona em bpm.
-- **Treinador (chat):** abre ao lado de qualquer página. Se você estiver num treino ou no plano, a IA já sabe do que se trata.
+Cada tela abre com uma palavra de estado grande ("Pronto", "Na faixa") e uma frase de resumo, para dar para saber de relance como estão o dia e a semana.
+
+- **Visão geral:** forma do dia (Sobrecarga, Treinando forte, Equilibrado, Descansado ou Destreinando), esta semana no plano, carga dos últimos 7 dias, gráfico de 90 dias (forma, fitness e fadiga, carga), corrida por semana com a faixa, última corrida e a lista desta semana.
+- **Faixa da semana:** os km de corrida da semana divididos pela média das 4 semanas anteriores. De 0,80 a 1,30 está "Na faixa"; até 1,50, "No limite"; acima, "Fora da faixa". Com menos de 4 semanas de histórico, "Aprendendo seu ritmo".
+- **Treinos:** lista por esporte com o resumo das últimas 4 semanas e, em cada treino, mapa, gráficos de FC, ritmo e altitude, parciais com barra de ritmo, zonas e sensações. "Perguntar sobre este treino" abre o chat já no assunto.
+- **Plano:** estado e faixa da semana, objetivo com a linha do tempo até a prova, aderência, a semana com a situação de cada sessão, a proporção de cada semana do plano e, tocando numa sessão, para que serve, como fazer e as metas com a zona em bpm.
+- **Treinador (chat):** abre ao lado de qualquer página. Se você estiver num treino ou no plano, a IA já sabe do que se trata. Quando ela sugere mudar o plano, aparece um cartão com as mudanças e a faixa da semana antes e depois; nada muda até você tocar em **Salvar no plano**.
 - **Conta:** FC máxima, FC de repouso, fuso, troca de senha, sair, sair de todos os aparelhos e importação do export do Strava.
 
 O mapa usa as imagens do OpenStreetMap: o navegador baixa as imagens da região exibida, mas o traçado do GPS não sai do Pace Lab.
@@ -197,5 +200,9 @@ data/                banco local, APK publicado e sessões do chat (fora do git)
 - [docs/decisions/](docs/decisions/README.md): decisões e por que foram tomadas
 - [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
 - [SECURITY.md](SECURITY.md): como relatar um problema de segurança
+
+## Créditos
+
+O visual do painel (fase 10) foi desenhado no Claude Design, inspirado no conceito de app de corrida Inlane, de Javier Vargas, publicado no Behance. Fontes Krona One e Sora (licença SIL Open Font License 1.1), servidas pelo próprio painel. Mapas © colaboradores do OpenStreetMap.
 
 O código está visível, mas sem licença aberta: todos os direitos reservados.
