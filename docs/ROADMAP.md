@@ -2,7 +2,7 @@
 
 Cada fase tem um plano em `docs/fases/fase-N.md`, escrito com `/planejar-fase N` e aprovado antes de codar, e é fechada com `/fechar-fase N`.
 
-Status: ⬜ não iniciada · 📝 planejada · 🚧 em andamento · ✅ concluída · ⏸️ aguardando o usuário
+Status: ⬜ não iniciada · 📝 planejada · 🚧 em andamento · ✅ concluída · ⏸️ aguardando o usuário · ❌ descartada
 
 | Fase | Objetivo | Status |
 |---|---|---|
@@ -15,8 +15,8 @@ Status: ⬜ não iniciada · 📝 planejada · 🚧 em andamento · ✅ concluí
 | 7 | Pace Lab como app Android lendo o Samsung Health (com GPS) | ✅ ([plano](fases/fase-7.md)) |
 | 8 | Fundação de engenharia: CI, processo no GitHub, qualidade, segurança e documentação para qualquer IA | ✅ ([plano](fases/fase-8.md)) |
 | 9 | Nuvem com contas: Oracle, Postgres, login com Google, app Android enviando ao servidor, deploy automático | ✅ ([plano](fases/fase-9.md)) |
-| 10 | Painel redesenhado: visual novo, faixa da semana e proposta da IA no chat | 🚧 ([plano](fases/fase-10.md)) |
-| 11 | Pace Lab Desktop (Electron) com IA: provedores, IA local, Claude pela assinatura | ⬜ |
+| 10 | Painel redesenhado: visual novo, faixa da semana e proposta da IA no chat | ✅ ([plano](fases/fase-10.md)) |
+| 11 | Pace Lab Desktop (Electron) com IA: provedores, IA local, Claude pela assinatura | ❌ |
 | 12 | Musculação (Hevy) | ⬜ |
 | 13 | Abrir para outras pessoas: conector MCP com OAuth, LGPD, cadastro | ⬜ |
 
@@ -49,12 +49,14 @@ Repositório limpo e público; pastas `server/`, `web/`, `android/`, `scripts/`;
 ## Fase 9: nuvem com contas ✅
 O Pace Lab mora num servidor da Oracle Always Free, ligado 24 h: API e painel num contêiner, Postgres em outro, endereço público pelo Tailscale Funnel. Contas com senha e Google, dados separados por conta, os dados do PC copiados e conferidos, app Android com login enviando direto ao servidor, chat com o Gemini, backup diário criptografado e deploy automático ao criar uma versão. O PC ficou para desenvolvimento. Detalhes em [fases/fase-9.md](fases/fase-9.md); guias em [servidor.md](servidor.md) e [celular.md](celular.md).
 
-**Pendências:** build do Android no CI (#18, fase 11); Claude e MCP do PC ainda sobre o banco local (fase 11); `services.py` passou de 800 linhas e deve virar pacote `services/`.
+**Pendências:** build do Android no CI (#18); Claude e MCP do PC ainda sobre o banco local (sem fase prevista, desde que a fase 11 foi descartada); `services.py` passou de 800 linhas e deve virar pacote `services/`.
 
 ## Fase 10: painel redesenhado ✅
 Visual novo desenhado no Claude Design (paleta Noite índigo, fontes Krona One e Sora), inspirado no conceito Inlane, de Javier Vargas (Behance). Cada tela abre com uma palavra de estado; faixa da semana (km e carga contra a média das 4 semanas anteriores) e estado da forma calculados no servidor; proposta da IA no chat como cartão com **Salvar no plano**. Detalhes em [fases/fase-10.md](fases/fase-10.md).
 
-## Fase 11: Pace Lab Desktop com IA ⬜
+## Fase 11: Pace Lab Desktop com IA ❌
+Descartada em 14/12/2026: o painel no servidor já atende, e o usuário não quer um programa para Windows. A numeração das fases seguintes fica como está. O plano original fica abaixo como registro.
+
 Programa para Windows em Electron (mesmo painel React, login) onde fica a IA para analisar e planejar:
 - Tela de provedores no estilo do 9router: Gemini (chave grátis), "compatível com OpenAI" (endereço + chave + modelo), local (Ollama/LM Studio, detectado no PC), com teste de conexão, lista de modelos e ordem de reserva; chaves criptografadas.
 - Claude pela assinatura (Agent SDK em TypeScript com o login do Claude Code do PC) só na versão do próprio usuário: a documentação proíbe oferecer o login do claude.ai a outras pessoas.
