@@ -4,6 +4,9 @@ O que mudou em cada fase, escrito para o usuário. Formato inspirado no [Keep a 
 
 ## [Não lançado]
 
+### Segurança
+- Ferramentas de compilação do app Android atualizadas (`tar` e `cross-spawn`, que tinham alertas de segurança); a auditoria do CI voltou a não ter exceções.
+
 ## [0.10.3] - 2026-12-08
 
 ### Corrigido

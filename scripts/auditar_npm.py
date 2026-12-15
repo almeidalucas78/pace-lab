@@ -15,17 +15,7 @@ from datetime import date
 GRAVES = {"high", "critical"}
 
 # pacote: (válida até, motivo)
-EXCECOES: dict[str, tuple[date, str]] = {
-    "tar": (
-        date(2026, 12, 16),
-        "via @capacitor/cli (pede tar ^7); correções no tar 8.x de 30/11 a 02/12; só compila o app no PC e no CI. "
-        "Em 16/12: versão nova do @capacitor/cli ou override do tar 8 no package.json.",
-    ),
-    "cross-spawn": (
-        date(2026, 12, 16),
-        "via @capacitor/cli (@ionic/utils-subprocess); correção 7.1.x de 29/11; só roda ao compilar o app.",
-    ),
-}
+EXCECOES: dict[str, tuple[date, str]] = {}
 
 
 def main() -> int:

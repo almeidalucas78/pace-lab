@@ -90,4 +90,4 @@ Concluída em 07/12/2026 (versão 0.9.0). O Pace Lab mora no servidor da Oracle 
 - Build do app Android no CI (#18, movida para a fase 10); o APK é publicado à mão no servidor (`docs/servidor.md`).
 - O chat com o Claude e o MCP do PC leem o banco antigo do PC; ligar o PC ao servidor fica para a fase 10.
 - `services.py` com 991 linhas, acima do limite de 800 que a arquitetura marca para virar pacote (ROADMAP).
-- 16/12/2026: atualizar `tar` e `cross-spawn` e tirar as exceções de `scripts/auditar_npm.py`.
+- [x] 16/12/2026: atualizar `tar` e `cross-spawn` e tirar as exceções de `scripts/auditar_npm.py` (feito em 14/12: `cross-spawn` 7.1.2 e override do `tar` 8.0.4 sob o `@capacitor/cli`).
